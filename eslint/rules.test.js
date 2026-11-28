@@ -176,6 +176,15 @@ describe('architecture checks (ESLint)', () => {
       ['src/phone/a.ts', 'await navigator.clipboard.writeText(code)', ['C3']],
       ['src/phone/a.ts', "document.execCommand('copy')", ['C3']],
       ['src/phone/a.ts', 'const label = "Copy the code"', []],
+      ['src/phone/page.ts', 'await navigator.clipboard.writeText(link)', []],
+      ['src/phone/page.ts', "document.execCommand('copy')", ['C3']],
+    ]))
+  it('C3: no link that opens inside the Even app, where the user cannot get back (measured on the G2: Google sign-in)', () =>
+    cases([
+      ['src/phone/page.ts', 'open.href = link', ['C3']],
+      ['src/phone/page.ts', "open.target = '_blank'", ['C3']],
+      ['src/phone/page.ts', "window.open(link, '_blank')", ['C3']],
+      ['src/phone/page.ts', 'shown.value = link', []],
     ]))
   it('disable comments cannot switch a check off', () =>
     cases([

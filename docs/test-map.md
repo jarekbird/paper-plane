@@ -81,7 +81,7 @@ Every rule of `CLAUDE.md` has a row; `scripts/architecture.mjs` fails when one i
 | **A8** | In part: `src/glasses/short.test.ts`: without a writer nothing offers to write a reply out. `src/glasses/calendar.test.ts` and `src/app.test.ts`, "the calendar": no next meeting and no "Send and add" without a calendar; with the user's own chats, none until Google is connected. `worker/google.test.ts`: the Worker's Google calls answer "not set up" until it has a client. `src/launch.test.ts` and `scripts/pack.test.mjs`: Google Calendar is offered, and a pack says it has it, only when the build was told its relay has Google's sign-in set up (`VITE_GOOGLE_CALENDAR=on`). |
 | **C1** | No check yet: neither t3-g2 nor g2-messaging checks it by lint or script. Review. |
 | **C2** | No check yet. Review. |
-| **C3** | In part: `plane/names` refuses `clipboard` and `execCommand` in `src`. |
+| **C3** | In part: `plane/names` refuses `execCommand` in `src`, and `clipboard` outside `src/phone/page.ts`, which copies only the Google sign-in link; and `href` and `_blank`, since the Even app opens a link in its own view with no way back. |
 | **C4** | No check yet. Review. |
 | **C5** | No check yet. |
 

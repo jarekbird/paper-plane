@@ -1,4 +1,4 @@
-import type { Lifetime } from 'earshot'
+import { LifetimeEnded, type Lifetime } from 'earshot'
 import type { Inbox } from '../inbox.ts'
 import type { Phrases } from '../phrases.ts'
 import { folderRows, pickRows, setPicked } from './model.ts'
@@ -76,13 +76,34 @@ export function startPhone(life: Lifetime, root: HTMLElement, parts: PhoneParts)
         plain(rows, 'Connect Google Calendar', busy, () => void connect.begin()),
       )
     if (step === 'code' && link) {
-      const open = element('a', 'Open Google sign-in')
-      open.href = link
-      open.target = '_blank'
-      open.rel = 'noreferrer'
+      const shown = element('input')
+      shown.type = 'text'
+      shown.readOnly = true
+      shown.value = link
+      shown.className = 'link'
+      const copyLink = async () => {
+        shown.select()
+        const unable = 'Press and hold the link to copy it'
+        if (!navigator.clipboard) {
+          copy.textContent = unable
+          return
+        }
+        try {
+          await rows.guard(navigator.clipboard.writeText(link))
+          copy.textContent = 'Copied'
+        } catch (error) {
+          if (!(error instanceof LifetimeEnded)) copy.textContent = unable
+        }
+      }
+      const copy = plain(rows, 'Copy link', false, () => void copyLink())
       parts.push(
-        element('p', 'Sign in at Google, in your browser. The page then shows a code of six digits: type it here.'),
-        open,
+        element(
+          'p',
+          'Google sign-in cannot open inside the Even app. Copy this link and open it in your browser, on this phone or a computer.',
+        ),
+        shown,
+        copy,
+        element('p', 'Sign in at Google. The page then shows a code of six digits: type it here.'),
         form(rows, field('text', 'Code', 'one-time-code', true), 'Connect', busy, code => void connect.code(code)),
         plain(rows, 'Cancel', busy, () => connect.cancel()),
       )

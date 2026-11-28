@@ -64,7 +64,8 @@ which rule has which check. A rule with no check yet says so there.
 
 - **C1** No comments, except tool directives and one-line notes of external facts the code cannot express.
 - **C2** Delete, never bypass: a replaced path goes in the same change, with its tests and docs.
-- **C3** No copy-and-paste flows: sign-in is typed once or paired by code, logs are sent by the app.
+- **C3** No copy-and-paste flows: sign-in is typed once or paired by code, logs are sent by the app. The one copy is
+  Google's sign-in link, which holds no secret: the Even app cannot open a browser (Jarek, 2026-11-28).
 - **C4** A bug fix comes with a test that fails on the old code.
 - **C5** Glasses text is short and plain, from the user's view: one thing on screen and a few words.
 

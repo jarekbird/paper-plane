@@ -111,8 +111,21 @@ export const architecture = {
       {
         id: 'C3',
         from: ['src'],
-        names: ['clipboard', 'execCommand'],
+        names: ['execCommand'],
         advice: 'No copy-and-paste flows: the app sends it itself.',
+      },
+      {
+        id: 'C3',
+        from: ['src'],
+        except: ['src/phone/page.ts'],
+        names: ['clipboard'],
+        advice: 'No copy-and-paste flows: only the phone page copies, and only the Google sign-in link.',
+      },
+      {
+        id: 'C3',
+        from: ['src'],
+        names: ['href', '_blank'],
+        advice: 'The Even app opens a link in its own view, with no way back: show the link to copy instead.',
       },
     ],
   ],
