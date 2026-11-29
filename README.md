@@ -7,7 +7,7 @@ Built for the **Heads Up** hackathon (Even Realities × TVM Ventures × Daos Hub
 Tracks: **Messaging & News** (Telegram) and **AI Assistants & Work** (Google Calendar, and OpenRouter to turn what
 you say into an action or a message), in one flow.
 
-**Demo video, 2 minutes 55 seconds:** <https://youtu.be/5jNidAwwSrk>. It is the app in Even's simulator on its sample chats; each spoken command
+**Demo video, 2 minutes 55 seconds:** <https://youtu.be/cHQlxldYWdk>. It is the app in Even's simulator on its sample chats; each spoken command
 is synthesized speech, heard by the app's real speech-to-text and navigator. It marks which parts come from
 [Earshot](https://github.com/jarekbird/earshot), the voice-first framework the app is built on.
 
@@ -36,7 +36,7 @@ is synthesized speech, heard by the app's real speech-to-text and navigator. It 
 Nothing is ever sent on a model's word alone: every message shows its exact text and where it goes, and only your tap
 sends it. And no model reads your messages unless you turn on Chat summaries: without it a model is given what you
 say and the names of the chats on your glasses, so that saying a name opens the chat, and nothing of what is in
-them; with it, a model summarises those chats and drafts short replies to the message in front of you, and still
+them; with it, a model summarises those chats and drafts short replies to a chat's newest message, and still
 never sends one: only your tap does. What
 leaves the phone, in plain words: [PRIVACY.md](PRIVACY.md), and the same on the app's phone page.
 
@@ -54,7 +54,10 @@ leaves the phone, in plain words: [PRIVACY.md](PRIVACY.md), and the same on the 
 
 ### State
 
-As filed, 29 November. The beta on the Even Hub is 0.3.8.
+As filed, 29 November. The beta on the Even Hub is 0.3.9.
+
+- **Built on the last day, in 0.3.9:** the Catch up page and drafted replies, both under Chat summaries. The
+  drafter was tried against the real model on twelve messages: three short replies in about a second, and a message that dictates its own answer can steer it, which is why drafts come after the fixed answers and a draft of three words or more that only repeats words of the message is dropped. Both were then run in the simulator on the sample chats with the real models, as the video shows; neither was run on the glasses.
 
 - **On real glasses (28 and 29 November), on the author's Even G2 and phone, with his own Telegram account:**
   signing in on the phone page with his number and the code Telegram sent; reading a chat; a reply by voice (hold,
