@@ -21,9 +21,15 @@ export function storeOver(places: readonly Place[]): AppStore {
   const each = places.map(place => createStore([place]))
   const kept = (key: string, everyCopy = false): Kept => {
     let line: Promise<unknown> = Promise.resolve()
-    const read = async () => {
-      if (everyCopy) await Promise.all(places.map(place => place.read(key)))
-      return store.get(key)
+    const inLine = <T>(work: () => Promise<T>): Promise<T> => {
+      const done = line.then(work)
+      line = done.catch(() => {})
+      return done
+    }
+    const readEvery = async () => {
+      const copies = await Promise.all(places.map(place => place.read(key)))
+      const asRead = places.map((place, at): Place => ({ read: async () => copies[at], write: (to, text) => place.write(to, text) }))
+      return createStore(asRead).get(key)
     }
     const write = async (value: string | null) => {
       if (value !== null) return store.set(key, value)
@@ -31,12 +37,8 @@ export function storeOver(places: readonly Place[]): AppStore {
       for (const removal of removals) if (removal.status === 'rejected') throw removal.reason
     }
     return {
-      load: read,
-      save: value => {
-        const written = line.then(() => write(value))
-        line = written.catch(() => {})
-        return written
-      },
+      load: () => (everyCopy ? inLine(readEvery) : store.get(key)),
+      save: value => inLine(() => write(value)),
     }
   }
   return { store, sessions: kept(SESSION_KEY), google: kept(GOOGLE_KEY), summaries: kept(SUMMARIES_KEY, true) }

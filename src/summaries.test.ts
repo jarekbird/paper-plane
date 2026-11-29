@@ -360,6 +360,22 @@ describe('chat summaries', () => {
     expect(cleared.on).toBe(true)
   })
 
+  it('S1: find another account’s summaries in a copy that could be read once and then neither read nor deleted: they stay off and say so', async () => {
+    const old = memoryPlace()
+    await createStore([old]).set('chat-summaries', saved([['anna', { about: 'Lunch plans.', at: 5, ids: [] }]], 'telegram:2'))
+    let reads = 0
+    const once: Place = {
+      read: key => (reads++ ? Promise.reject(new Error('unreadable')) : old.read(key)),
+      write: () => Promise.reject(new Error('unwritable')),
+    }
+    const summaries = new ChatSummaries(new Lifetime(), storeOver([once, memoryPlace()]).summaries, { summarize: vi.fn(joining) }, 'sample')
+    await summaries.start()
+    expect(summaries.on).toBe(false)
+    expect(summaries.problem).toBe(NOT_DELETED)
+    await summaries.turn(true)
+    expect(summaries.on).toBe(false)
+  })
+
   it('A5: are off, and say so to whoever listens, at once when turned off, not only when the deletion is done', async () => {
     const place = keeping(saved([['sam', { about: 'The demo.', at: 1, ids: [] }]]))
     const { summaries } = await setup(place)

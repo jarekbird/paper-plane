@@ -65,12 +65,14 @@ failed chat again after five. It remembers which messages it read by their time 
 ids. A message that Telegram will delete by itself is left out (`Message.fleeting`; Telegram API terms, 1.4).
 
 The setting and the summaries are one entry in the app's store, with the account it belongs to, and it is deleted
-the way a sign-in is: only when every copy on the phone is gone (`Kept` in `src/store.ts`). Its writes and
+the way a sign-in is: only when every copy on the phone is gone (`Kept` in `src/store.ts`). Its reads, writes and
 deletions run one after the other, across accounts too, so a write still on its way cannot bring back what was
-deleted after it. Turning summaries off deletes it, and they count as off from that moment, not from when the
-deletion is done. Another account, or the sample chats after a sign-out or a sign-in ended elsewhere, deletes it
-before keeping its own, also when that is only found out at the next launch. An entry of which any copy cannot be read is taken for someone's and deleted, in every copy. If a copy cannot be deleted, summaries stay off and the phone page says so, until a try
-that works.
+deleted after it, or be missed by a read. It is read from every copy at once: the value comes from the very reads
+that showed each copy readable. Turning summaries off deletes it, and they count as off from that moment, not from
+when the deletion is done. Another account, or the sample chats after a sign-out or a sign-in ended elsewhere,
+deletes it before keeping its own, also when that is only found out at the next launch. An entry of which any copy
+cannot be read is taken for someone's and deleted, in every copy. If a copy cannot be deleted, summaries stay off
+and the phone page says so, until a try that works.
 
 The summaries serve one thing: when the user says "open" or "message" and the phone finds no chat by name, the
 glasses ask the navigator's model one more question, with the words, each shown chat's name and its summary, and
