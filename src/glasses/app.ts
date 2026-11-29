@@ -3,6 +3,7 @@ import {
   boxes,
   cleanText,
   fitText,
+  hasGlyph,
   LifetimeEnded,
   LINE_HEIGHT,
   list,
@@ -711,7 +712,7 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
         const fixed = quickReplies(asked?.text ?? null, phrases.list())
         const there = new Set(fixed.map(text => text.toLowerCase()))
         const drafted = (parts.topics?.replies(id, messages?.at(-1)) ?? []).filter(
-          text => fitText(oneLine(text), ROW_WIDTH) === text && !there.has(text.toLowerCase()),
+          text => fitText(oneLine(text), ROW_WIDTH) === text && [...text].every(hasGlyph) && !there.has(text.toLowerCase()),
         )
         return [
           ...fixed.map(text => ({ id: text, say: text, value: text, private: own.has(text) })),

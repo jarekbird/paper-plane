@@ -122,6 +122,15 @@ describe('replies drafted by a model, under the Chat summaries switch', () => {
     expect(fake.lines()).toEqual(['To Anna', '> OK', 'Thanks', 'On my way', 'Works for me'])
   })
 
+  it('S5: a draft with a character the glasses cannot draw is left out, so nothing can be sent that could not be read', async () => {
+    const { fake } = await world({ drafts: ['Sounds good 🦄', 'Works for me'] })
+    fake.tap()
+    await settle()
+    fake.tap()
+    await settle()
+    expect(fake.lines()).toEqual(['To Anna', '> OK', 'Thanks', 'On my way', 'Works for me'])
+  })
+
   it('shows drafts that arrive while the short answers are open, below the answers already there, so nothing moves under the cursor', async () => {
     let made: (texts: string[]) => void = () => {}
     const { fake } = await world({ slow: () => new Promise<string[]>(resolve => (made = resolve)) })

@@ -43,7 +43,7 @@ kept nowhere. No model sends a message: a reply goes only when you tap it.
   what it is about: "open the chat about the trip".
 - What is drafted: only the text of the newest message of the chat you opened, cut to 400 characters, and only
   when someone else wrote it. The drafter is `mistralai/mistral-nemo`, reached through the relay, which keeps
-  nothing. A draft is shown only if it fits one row of the glasses, is never given to the navigator, and is gone
+  nothing. A draft is shown only if it fits one row of the glasses and every character of it can be drawn there, is never given to the navigator, and is gone
   when the app closes or drafts are made for another message. A message that Telegram is set to delete by itself
   is never drafted for.
 - A draft is a model's guess at an answer to words that someone else wrote, and those words can try to steer it.
