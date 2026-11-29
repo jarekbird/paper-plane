@@ -14,7 +14,17 @@ const DAY = new RegExp(
   `\\b(?:(today|tonight|tomorrow)|(${DAYS.join('|')})|(\\d{1,2})(?:st|nd|rd|th)?(?: of)? ${MONTH}|${MONTH} (\\d{1,2})(?:st|nd|rd|th)?)\\b`,
   'i',
 )
-const TIME = /\b(?:(\d{1,2})[:.](\d{2})\s*(am|pm)?|(\d{1,2})\s*(am|pm)|at (\d{1,2})(?![\d:.])|(noon|midnight))\b/i
+const HOURS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']
+const HOUR = `(\\d{1,2}|${HOURS.join('|')})`
+const NOT_A_TIME = '(?![\\d:.])(?!\\s*(?:minutes?|mins?|hours?|hrs?|days?|weeks?|months?|years?|people|of\\b|more|or\\b|and\\b))'
+const clockPattern = (moved: boolean) =>
+  new RegExp(
+    `\\b(?:(\\d{1,2})[:.](\\d{2})\\s*(am|pm)?|${HOUR}\\s*(am|pm)|${HOUR}\\s*o['’]?clock|at ${HOUR}${NOT_A_TIME}|${moved ? `(?<!\\d\\s)(?:to|till|until|make it) ${HOUR}${NOT_A_TIME}|` : ''}(noon|midnight))\\b`,
+    'i',
+  )
+const TIME = clockPattern(false)
+const MOVED = clockPattern(true)
+const hourOf = (said: string) => (HOURS.includes(said.toLowerCase()) ? HOURS.indexOf(said.toLowerCase()) + 1 : Number(said))
 
 interface Clock {
   hour: number
@@ -22,13 +32,15 @@ interface Clock {
   words: string
 }
 
-function clockIn(text: string): Clock | null {
-  const found = TIME.exec(text)
+function clockIn(text: string, moved = false): Clock | null {
+  const found = (moved ? MOVED : TIME).exec(text)
   if (!found) return null
-  const [, colonHour, colonMinute, colonHalf, plainHour, plainHalf, atHour, named] = found
+  const [, colonHour, colonMinute, colonHalf, plainHour, plainHalf, oclockHour, atHour, ...rest] = found
+  const toHour = moved ? rest[0] : undefined
+  const named = moved ? rest[1] : rest[0]
   const words = found[0].trim()
   if (named) return { hour: named.toLowerCase() === 'noon' ? 12 : 0, minute: 0, words }
-  const said = Number(colonHour ?? plainHour ?? atHour)
+  const said = hourOf(colonHour ?? plainHour ?? oclockHour ?? atHour ?? toHour ?? '')
   const minute = Number(colonMinute ?? 0)
   const half = (colonHalf ?? plainHalf)?.toLowerCase()
   if (minute > 59 || said > 23 || (half && (said < 1 || said > 12))) return null
@@ -70,6 +82,22 @@ export function whenIn(text: string, at: number): When | null {
     start.setDate(start.getDate() + (day ? 7 : 1))
   }
   return { start: start.getTime(), end: start.getTime() + HOUR_MS, words: day ? `${day.words} ${clock.words}` : clock.words }
+}
+
+export function meetingIn(reply: string, heard: { text: string; at: number }, at: number): When | null {
+  const asked = whenIn(heard.text, heard.at)
+  if (!asked) return null
+  const clock = clockIn(reply, true)
+  if (!clock) return asked
+  const day = dayIn(reply, new Date(at))
+  if (!day) return null
+  const start = day === 'none' ? new Date(asked.start) : new Date(day.date)
+  start.setHours(clock.hour, clock.minute, 0, 0)
+  if (start.getTime() <= at) {
+    if (day === 'none' || !/^(?:sun|mon|tue|wed|thu|fri|sat)/i.test(day.words)) return null
+    start.setDate(start.getDate() + 7)
+  }
+  return { start: start.getTime(), end: start.getTime() + HOUR_MS, words: day === 'none' ? clock.words : `${day.words} ${clock.words}` }
 }
 
 const clockWords = (date: Date) => {

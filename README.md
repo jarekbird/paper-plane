@@ -24,7 +24,7 @@ you say into an action or a message), in one flow.
 | Anything else by voice               | Hold and say it: "message Sam the demo moved", "mark all read", "like that", "go back" |
 | A chat by what it is about           | Off until you turn on Chat summaries on the phone. Then "the one about the trip" finds it: an AI model keeps a short summary of each chat on your glasses |
 | Your next meeting                    | The top line of the list, once you connect Google Calendar on the phone: "Next: 11 AM Design review" |
-| An answer and a calendar entry       | Someone writes "I can do 12:30". Say your reply; the screen also shows "Calendar: Today 12:30 to 1:30 PM, Anna". Tap sends the reply; "Send and add" (menu or voice) sends it and adds the meeting; one undo takes back both |
+| An answer and a calendar entry       | Someone writes "I can do 12:30". Say your reply; the screen also shows "Calendar: Today 12:30 to 1:30 PM, Anna". Tap sends the reply; "Send and add" (menu or voice) sends it and adds the meeting; one undo takes back both. If your reply names another time ("make it four"), that is the time added |
 | What is wrong, when something is     | "Cannot reach Telegram", "Telegram says wait 2 minutes", "Signed out of Telegram": said on the glasses, and a reply you wrote stays until it can go |
 
 Nothing is ever sent on a model's word alone: every message shows its exact text and where it goes, and only your tap
