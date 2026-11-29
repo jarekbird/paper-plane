@@ -103,7 +103,8 @@ describe('the Telegram account', () => {
       ['sms', 'sms'],
       ['sms_phrase', 'sms'],
       ['call', 'call'],
-      ['missed_call', 'call'],
+      ['flash_call', 'missed_call'],
+      ['missed_call', 'missed_call'],
       ['email', 'email'],
       ['firebase', 'other'],
     ]

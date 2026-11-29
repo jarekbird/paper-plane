@@ -117,6 +117,13 @@ describe('signing in on the phone', () => {
     })
   })
 
+  it('says that the code of a missed call is the last digits of the number that called, not something said', async () => {
+    const { signIn } = world({ wrap: account => ({ ...account, askCode: async () => ({ code: 'missed_call' }) }) })
+    await signIn.start()
+    await signIn.phone(PHONE)
+    expect(signIn.view().sentTo).toMatch(/last digits of the number that called are the code/)
+  })
+
   it('keeps the number typed when Telegram refuses it, so the user only fixes it', async () => {
     const { signIn } = world()
     await signIn.start()
@@ -134,10 +141,20 @@ describe('signing in on the phone', () => {
     await refused.start()
     await refused.phone(PHONE)
     expect(refused.view().problem).toBe('Telegram refused this sign-in (API_ID_INVALID).')
-    const waiting = refusing(new SignInError('wait', '7200'))
-    await waiting.start()
-    await waiting.phone(PHONE)
-    expect(waiting.view().problem).toBe('Telegram asks you to wait 2 hours before trying again.')
+    const waits: [string, string][] = [
+      ['7200', '2 hours'],
+      ['8940', '2 hours 29 minutes'],
+      ['8941', '2 hours 30 minutes'],
+      ['61', '2 minutes'],
+      ['30', '1 minute'],
+      ['3600', '1 hour'],
+    ]
+    for (const [seconds, said] of waits) {
+      const waiting = refusing(new SignInError('wait', seconds))
+      await waiting.start()
+      await waiting.phone(PHONE)
+      expect([seconds, waiting.view().problem]).toEqual([seconds, `Telegram asks you to wait ${said} before trying again.`])
+    }
   })
 
   it('takes one answer at a time: a second press while Telegram is asked does nothing', async () => {

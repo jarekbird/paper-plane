@@ -149,14 +149,14 @@ export function startPhone(life: Lifetime, root: HTMLElement, parts: PhoneParts)
       parts.push(
         element('p', `${sentTo ?? 'Telegram sent you a code.'} Type it here.`),
         form(rows, field('text', 'Code', 'one-time-code', true), 'Sign in', busy, code => void signIn.code(code)),
-        plain(rows, 'Use another number', false, () => signIn.another()),
+        plain(rows, 'Use another number', busy, () => signIn.another()),
       )
     }
     if (step === 'password') {
       parts.push(
         element('p', 'This account has a password as a second step. Type it here.'),
         form(rows, field('password', 'Password', 'current-password'), 'Sign in', busy, password => void signIn.password(password)),
-        plain(rows, 'Use another number', false, () => signIn.another()),
+        plain(rows, 'Use another number', busy, () => signIn.another()),
       )
     }
     if (step === 'in')

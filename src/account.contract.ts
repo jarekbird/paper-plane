@@ -52,7 +52,9 @@ export function accountContract(name: string, make: () => Promise<AccountWorld>)
 
     it('refuses a wrong code, and still takes the right one after it', async () => {
       const world = await make()
-      expect(await world.account.askCode(world.phone, live())).toEqual({ code: expect.stringMatching(/^(app|sms|call|email|other)$/) })
+      expect(await world.account.askCode(world.phone, live())).toEqual({
+        code: expect.stringMatching(/^(app|sms|call|missed_call|email|other)$/),
+      })
       expect(await problem(world.account.giveCode(world.badCode, live()))).toBe('code')
       const step = await world.account.giveCode(world.code, live())
       expect(step === 'password' || step.name.length > 0).toBe(true)

@@ -44,8 +44,8 @@ const PLACES: Record<string, CodePlace> = {
   sms_word: 'sms',
   sms_phrase: 'sms',
   call: 'call',
-  flash_call: 'call',
-  missed_call: 'call',
+  flash_call: 'missed_call',
+  missed_call: 'missed_call',
   email: 'email',
 }
 

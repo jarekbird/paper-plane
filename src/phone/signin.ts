@@ -12,12 +12,16 @@ export interface SignInView {
   sentTo: string | null
 }
 
+const counted = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`
+
 const waited = (seconds: string | null) => {
   const s = Number(seconds)
   if (!seconds || !Number.isFinite(s) || s <= 0) return 'a while'
-  if (s < 90) return 'a minute'
-  if (s < 5400) return `${Math.round(s / 60)} minutes`
-  return `${Math.round(s / 3600)} hours`
+  const minutes = Math.ceil(s / 60)
+  if (minutes < 60) return counted(minutes, 'minute')
+  const hours = Math.floor(minutes / 60)
+  const left = minutes % 60
+  return left ? `${counted(hours, 'hour')} ${counted(left, 'minute')}` : counted(hours, 'hour')
 }
 
 const PROBLEMS: Record<SignInProblem, (detail: string | null) => string> = {
@@ -34,6 +38,7 @@ const SENT_TO: Record<CodePlace, string> = {
   app: 'Telegram sent the code to your Telegram app: open the chat named Telegram, on any device you are signed in on.',
   sms: 'Telegram texted the code to your phone.',
   call: 'Telegram is calling your phone with the code.',
+  missed_call: 'Telegram will call your phone and hang up: the last digits of the number that called are the code. You need not answer.',
   email: 'Telegram emailed the code to your login email.',
   other: 'Telegram sent a code: look in your Telegram app, in the chat named Telegram, and in your texts.',
 }
