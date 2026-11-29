@@ -16,10 +16,11 @@ const DAY = new RegExp(
 )
 const HOURS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']
 const HOUR = `(\\d{1,2}|${HOURS.join('|')})`
-const NOT_A_TIME = '(?![\\d:.])(?!\\s*(?:minutes?|mins?|hours?|hrs?|days?|weeks?|months?|years?|people|of\\b|more|or\\b|and\\b))'
+const COUNT = `(?:\\d{1,2}|${HOURS.join('|')})`
+const NOT_A_TIME = `(?![\\d:.])(?!\\s*(?:minutes?|mins?|hours?|hrs?|days?|weeks?|months?|years?|people|of\\b|more\\b|(?:or|and|to)\\s+${COUNT}\\b))`
 const clockPattern = (moved: boolean) =>
   new RegExp(
-    `\\b(?:(\\d{1,2})[:.](\\d{2})\\s*(am|pm)?|${HOUR}\\s*(am|pm)|${HOUR}\\s*o['’]?clock|at ${HOUR}${NOT_A_TIME}|${moved ? `(?<!\\d\\s)(?:to|till|until|make it) ${HOUR}${NOT_A_TIME}|` : ''}(noon|midnight))\\b`,
+    `\\b(?:(\\d{1,2})[:.](\\d{2})\\s*(am|pm)?|${HOUR}\\s*(am|pm)|${HOUR}\\s*o['’]?clock|at ${HOUR}${NOT_A_TIME}|${moved ? `(?<!\\b${COUNT}\\s)(?:to|till|until|make it) ${HOUR}${NOT_A_TIME}|` : ''}(noon|midnight))\\b`,
     'i',
   )
 const TIME = clockPattern(false)

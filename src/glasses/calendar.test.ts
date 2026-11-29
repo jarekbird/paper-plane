@@ -176,6 +176,20 @@ describe('a reply to a message that names a time', () => {
     ])
   })
 
+  it('keeps the reply’s time when more follows it: "make it four and I will bring slides"', async () => {
+    const { fake, tap, say } = await world({ said: ['Make it four and I will bring slides'] })
+    await tap()
+    await say()
+    expect(fake.lines()[2]).toBe('Calendar: Today 4 to 5 PM, Anna')
+  })
+
+  it('keeps the message’s time when the reply only counts things: "rooms four to six are ours"', async () => {
+    const { fake, tap, say } = await world({ said: ['Rooms four to six are ours'] })
+    await tap()
+    await say()
+    expect(fake.lines()[2]).toBe('Calendar: Today 12:30 to 1:30 PM, Anna')
+  })
+
   it('takes the time of the reply said again in place of the first, not of the first', async () => {
     const { fake, tap, say } = await world({ said: ['See you there', 'Actually make it 3pm'] })
     await tap()

@@ -103,6 +103,8 @@ describe('the meeting a reply adds, when the message named a time', () => {
     ['The demo has moved to four', 'Today 4 PM'],
     ['Make it 3pm instead', 'Today 3 PM'],
     ['Make it four', 'Today 4 PM'],
+    ['Make it four and I will bring slides', 'Today 4 PM'],
+    ['At 3 or so works', 'Today 3 PM'],
     ['Can we do it at four?', 'Today 4 PM'],
     ['Four o’clock works better', 'Today 4 PM'],
     ['Push it to 1:30', 'Today 1:30 PM'],
@@ -127,6 +129,9 @@ describe('the meeting a reply adds, when the message named a time', () => {
     ['I have one question'],
     ['Room 4 to 6 is ours'],
     ['Make it two people'],
+    ['Rooms four to six are ours'],
+    ['Make it two or three of us'],
+    ['At four or five, not sure'],
   ])('takes the message’s time when "%s" names no time of day', reply => {
     expect(meeting(reply)).toBe('Today 12:30 PM')
   })
