@@ -31,15 +31,15 @@ send with one tap.
 - _Read and write._ Nothing needs long dictation. A few words become the message ("tell her yes and ask where").
   Short answers are offered to fit what was asked (a question gets Yes, No, Let me check) beside your own phrases,
   in two taps. One sentence does the rest ("message Sam the demo moved", "like that"). With Google Calendar
-  connected, a time in a message is offered as a calendar entry without your asking. Every message can be taken
-  back for five seconds. One thing is left out on purpose: no reply is drafted from what others wrote, because no
-  model reads your messages unless you turn that on.
+  connected, when you answer a message that names a time, the meeting is offered beside your reply without your
+  asking. After a reply is sent, "Tap to undo" stays for five seconds. One thing is left out on purpose: no reply
+  is drafted from what others wrote, because no model reads your messages unless you turn that on.
 - _Technical execution._ A real Telegram client on the phone, with no server of ours between you and Telegram, and
   one small Worker for voice and Google sign-in. 894 tests and the checks behind the rules in `CLAUDE.md` run on
   every change, voice was measured on the real models (below), and 0.3.8 is in beta on the Even Hub.
-- _UX for display and voice._ One thing on screen and a few words. What touch and the menu can do on a screen,
-  voice can do there too, because Earshot runs the same actions for all three. The exact words show before
-  anything is sent, and trouble is said plainly.
+- _UX for display and voice._ One thing on screen and a few words. Voice chooses among the same actions as touch
+  and the menu on a screen, because Earshot runs one set of actions for all three; sending still takes a tap. The
+  exact words show before anything is sent, and trouble is said plainly.
 - _Business potential and safety._ It needs no bot and no server of the user's: sign in on the phone and it works.
   No model reads your messages unless you turn that on, nothing is sent on a model's word, no key is in the app,
   and it handles no money. Earshot is there for the next G2 app to be built the same way.
