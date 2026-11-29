@@ -376,6 +376,78 @@ describe('chat summaries', () => {
     expect(summaries.on).toBe(false)
   })
 
+  it('S1: still say at the next launch that summaries could not be deleted, and stay off, when the copy that kept them cannot be written then either', async () => {
+    const writes = { fail: false }
+    const old = memoryPlace()
+    const stubborn: Place = {
+      read: key => old.read(key),
+      write: (key, value) => (writes.fail ? Promise.reject(new Error('unwritable')) : old.write(key, value)),
+    }
+    const other = memoryPlace()
+    const launch = async () => {
+      const summaries = new ChatSummaries(
+        new Lifetime(),
+        storeOver([stubborn, other]).summaries,
+        { summarize: vi.fn(joining) },
+        'telegram:1',
+      )
+      await summaries.start()
+      summaries.allow(EVERY)
+      return summaries
+    }
+    const first = await launch()
+    await first.turn(true)
+    first.see('anna', [said('Anna', 'Lunch at the lake')])
+    await flush()
+    writes.fail = true
+    await first.turn(false)
+    expect(first.problem).toBe(NOT_DELETED)
+    const second = await launch()
+    expect(second.on).toBe(false)
+    expect(second.problem).toBe(NOT_DELETED)
+    await second.turn(true)
+    expect(second.on).toBe(false)
+    writes.fail = false
+    await second.turn(false)
+    expect(second.problem).toBeNull()
+    expect(await createStore([old]).get('chat-summaries')).toBeNull()
+  })
+
+  it('S1: cannot be turned on again while their deletion is still going on, and stay off when it then fails', async () => {
+    const place = keeping(saved([['sam', { about: 'The demo.', at: 1, ids: [] }]]))
+    const { summaries } = await setup(place)
+    let fail: (error: Error) => void = () => {}
+    const save = place.kept.save
+    place.kept.save = value => (value === null ? new Promise<void>((_, reject) => (fail = reject)) : save(value))
+    const off = summaries.turn(false)
+    const on = summaries.turn(true)
+    await flush()
+    expect(summaries.on).toBe(false)
+    fail(new Error('One place refused'))
+    await off
+    await on
+    expect(summaries.on).toBe(false)
+    expect(summaries.problem).toBe(NOT_DELETED)
+  })
+
+  it('can be turned on again once their deletion is done', async () => {
+    const place = keeping(saved([['sam', { about: 'The demo.', at: 1, ids: [] }]]))
+    const { summaries } = await setup(place)
+    let done = () => {}
+    const save = place.kept.save
+    place.kept.save = value => (value === null ? new Promise<void>(resolve => (done = () => resolve(save(null)))) : save(value))
+    const off = summaries.turn(false)
+    const on = summaries.turn(true)
+    await flush()
+    expect(summaries.on).toBe(false)
+    done()
+    await off
+    await on
+    expect(summaries.on).toBe(true)
+    expect(summaries.about('sam')).toBe('')
+    expect(JSON.parse(place.state.value!)).toEqual({ owner: 'telegram:1', entries: [] })
+  })
+
   it('A5: are off, and say so to whoever listens, at once when turned off, not only when the deletion is done', async () => {
     const place = keeping(saved([['sam', { about: 'The demo.', at: 1, ids: [] }]]))
     const { summaries } = await setup(place)

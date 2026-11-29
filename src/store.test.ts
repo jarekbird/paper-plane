@@ -74,6 +74,20 @@ describe('where the sign-in is kept on the phone', () => {
     expect(await reading).toBe('{"owner":"telegram:1","entries":[]}')
   })
 
+  it('S1: does not read chat summaries as deleted at the next launch while one copy that could not be deleted still holds them', async () => {
+    const even = failing(memoryPlace())
+    const web = memoryPlace()
+    const first = storeOver([even.place, web])
+    await first.summaries.save('{"owner":"telegram:1","entries":[]}')
+    even.state.writes = false
+    await expect(first.summaries.save(null)).rejects.toThrow()
+    const next = storeOver([even.place, web])
+    await expect(next.summaries.load()).rejects.toThrow()
+    even.state.writes = true
+    await next.summaries.save(null)
+    expect(await storeOver([even.place, web]).summaries.load()).toBeNull()
+  })
+
   it('S1: runs a write and a deletion of one entry one after the other, so a write still on its way cannot bring back what was deleted after it', async () => {
     const even = memoryPlace()
     let holding = false

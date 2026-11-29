@@ -72,7 +72,8 @@ that showed each copy readable. Turning summaries off deletes it, and they count
 when the deletion is done. Another account, or the sample chats after a sign-out or a sign-in ended elsewhere,
 deletes it before keeping its own, also when that is only found out at the next launch. An entry of which any copy
 cannot be read is taken for someone's and deleted, in every copy. If a copy cannot be deleted, summaries stay off
-and the phone page says so, until a try that works.
+and the phone page says so, until a try that works: a copy that still holds them is found again at the next launch,
+though the other copy says they are deleted, and they cannot be turned on while a deletion is still going on.
 
 The summaries serve one thing: when the user says "open" or "message" and the phone finds no chat by name, the
 glasses ask the navigator's model one more question, with the words, each shown chat's name and its summary, and

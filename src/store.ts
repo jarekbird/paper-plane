@@ -29,7 +29,11 @@ export function storeOver(places: readonly Place[]): AppStore {
     const readEvery = async () => {
       const copies = await Promise.all(places.map(place => place.read(key)))
       const asRead = places.map((place, at): Place => ({ read: async () => copies[at], write: (to, text) => place.write(to, text) }))
-      return createStore(asRead).get(key)
+      const newest = await createStore(asRead).get(key)
+      if (newest !== null) return newest
+      const left = await Promise.all(asRead.map(place => createStore([place]).get(key)))
+      if (left.some(copy => copy !== null)) throw new Error('A deleted entry is still in one place')
+      return null
     }
     const write = async (value: string | null) => {
       if (value !== null) return store.set(key, value)
