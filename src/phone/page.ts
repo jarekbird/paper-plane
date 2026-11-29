@@ -130,17 +130,27 @@ export function startPhone(life: Lifetime, root: HTMLElement, parts: PhoneParts)
   const drawTopics = (summaries: ChatSummaries) => {
     topicRows.end()
     topicRows = life.child()
+    const rows = topicRows
+    const problem = summaries.problem
+    const told = element('p', problem ?? '')
+    told.className = 'problem'
     const box = element('input')
     box.type = 'checkbox'
     box.checked = summaries.on
-    topicRows.listen(box, 'change', () => void summaries.turn(box.checked).catch(() => {}))
+    box.disabled = problem !== null
+    rows.listen(box, 'change', () => void summaries.turn(box.checked).catch(() => {}))
     const label = element('label')
     label.append(box, element('span', 'Chat summaries'), element('small', summaries.on ? 'On' : 'Off'))
     const item = element('li')
     item.append(label)
     const list = element('ul')
     list.append(item)
-    topics.replaceChildren(element('h2', 'Chat summaries'), element('p', SUMMARIES_OFFER), list)
+    topics.replaceChildren(
+      element('h2', 'Chat summaries'),
+      ...(problem ? [told, plain(rows, 'Try again', false, () => void summaries.turn(false).catch(() => {}))] : []),
+      element('p', SUMMARIES_OFFER),
+      list,
+    )
   }
   const summaries = parts.summaries
   if (summaries) {

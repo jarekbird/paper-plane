@@ -56,15 +56,25 @@ live only on the Worker (S3), which stores nothing but a Google sign-in on its w
 
 Chat summaries are the one exception, and the user's to turn on (G5): off by default, and built as t3-g2's Thread
 summaries. `ChatSummaries` (`src/summaries.ts`, one per account, owned by its session in `src/app.ts`) keeps, only
-while they are on, a summary of up to 1,000 characters for each chat on the glasses. It is given a chat's newest
-message when the list changes and a chat's messages when the glasses open it, folds what is new into the summary so
-far with one call of `Summarizer` (`src/voice/summary.ts`, through the relay), one chat at a time and a chat at
-most once a minute, and keeps the result in the app's store. A message that Telegram will delete by itself is
-left out (`Message.fleeting`; Telegram API terms, 1.4), and a chat that is no longer on the glasses loses its
-summary. Turning them off deletes them; signing out deletes that account's. The summaries serve one thing: when the user says "open" or "message" and the phone finds no chat
-by name, the glasses ask the navigator's model one more question, with the words, each shown chat's name and its
-summary, and open the chat it is sure of, or else show the list to choose from. The measured voice flow is
-otherwise untouched: with summaries off, and whenever a chat is said by name, no model hears of a chat.
+while they are on, a summary of up to 1,000 characters for each chat on the glasses. `src/app.ts` tells it which
+chats those are whenever the list changes, and it takes nothing of any other chat, whoever shows it; a chat that
+leaves the glasses loses its summary. It is given a chat's newest message when the list changes and a chat's
+messages when the glasses open it, folds what is new into the summary so far with one call of `Summarizer`
+(`src/voice/summary.ts`, through the relay), one chat at a time and a chat at most once a minute, and tries a
+failed chat again after five. It remembers which messages it read by their time and, for the newest second, their
+ids. A message that Telegram will delete by itself is left out (`Message.fleeting`; Telegram API terms, 1.4).
+
+The setting and the summaries are one entry in the app's store, with the account it belongs to, and it is deleted
+the way a sign-in is: only when every copy on the phone is gone (`Kept` in `src/store.ts`). Turning summaries off
+deletes it. Another account, or the sample chats after a sign-out or a sign-in ended elsewhere, deletes it before
+keeping its own, also when that is only found out at the next launch. If a copy cannot be deleted, summaries stay
+off and the phone page says so, until a try that works.
+
+The summaries serve one thing: when the user says "open" or "message" and the phone finds no chat by name, the
+glasses ask the navigator's model one more question, with the words, each shown chat's name and its summary, and
+open the chat it is sure of, or else show the list to choose from. A new hold, any move to another screen, or
+summaries being turned off calls a waiting question off. The measured voice flow is otherwise untouched: with
+summaries off, and whenever a chat is said by name, no model hears of a chat.
 
 Trouble is part of the interfaces, not of a screen: a call of `Messenger` fails with `TroubleError` when Telegram
 cannot be reached (the service gives up on a call after fifteen seconds, and asks nothing once the connection has
@@ -150,6 +160,7 @@ flowchart LR
   src_app_ts --> src_messenger_ts
   src_app_ts --> src_phone
   src_app_ts --> src_phrases_ts
+  src_app_ts --> src_store_ts
   src_app_ts --> src_summaries_ts
   src_app_ts --> src_trouble_ts
   src_calendar_account_contract_ts --> src_messenger_ts
@@ -195,6 +206,7 @@ flowchart LR
   src_store_ts --> earshot
   src_summaries_ts --> earshot
   src_summaries_ts --> src_messenger_ts
+  src_summaries_ts --> src_store_ts
   src_summary_contract_ts --> src_messenger_ts
   src_telegram --> _mtcute
   src_telegram --> earshot

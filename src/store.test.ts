@@ -18,6 +18,19 @@ describe('where the sign-in is kept on the phone', () => {
     expect(await sessions.load()).toBe('session-1')
   })
 
+  it('S1: counts chat summaries as deleted only when every copy is gone, as it does a sign-in', async () => {
+    const even = failing(memoryPlace())
+    const web = failing(memoryPlace())
+    const { summaries } = storeOver([even.place, web.place])
+    await summaries.save('{"owner":"telegram:1","entries":[]}')
+    even.state.writes = false
+    await expect(summaries.save(null)).rejects.toThrow()
+    even.state.writes = true
+    await summaries.save(null)
+    expect(await createStore([even.place]).get('chat-summaries')).toBeNull()
+    expect(await createStore([web.place]).get('chat-summaries')).toBeNull()
+  })
+
   it('S5: counts as removed only when every copy is gone, so no copy can bring a sign-in back', async () => {
     const even = failing(memoryPlace())
     const web = failing(memoryPlace())

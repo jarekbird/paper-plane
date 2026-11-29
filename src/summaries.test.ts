@@ -1,23 +1,21 @@
-import { Lifetime, type Store } from 'earshot'
+import { Lifetime } from 'earshot'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SUMMARY_CHARS, type Message, type Summarizer } from './messenger.ts'
-import {
-  ChatSummaries,
-  FOLD_CHARS,
-  FOLD_GAP_MS,
-  FOLD_RETRY_MS,
-  newText,
-  SUMMARIES_KEPT,
-  SUMMARIES_ON_KEY,
-  summariesKey,
-} from './summaries.ts'
+import type { Kept } from './store.ts'
+import { ChatSummaries, FOLD_CHARS, FOLD_GAP_MS, FOLD_RETRY_MS, newText, NOT_DELETED, SUMMARIES_KEPT } from './summaries.ts'
 
-const memory = (start: Record<string, string> = {}): Store & { data: Map<string, string> } => {
-  const data = new Map(Object.entries(start))
-  return { data, get: async k => data.get(k) ?? null, set: async (k, v) => void data.set(k, v), remove: async k => void data.delete(k) }
+const keeping = (start: string | null = null) => {
+  const state = { value: start, refuse: false }
+  const kept: Kept = {
+    load: async () => state.value,
+    save: async value => {
+      if (value === null && state.refuse) throw new Error('One place refused')
+      state.value = value
+    },
+  }
+  return { kept, state }
 }
-const KEY = summariesKey('telegram:1')
-const ON = { [SUMMARIES_ON_KEY]: 'on' }
+const saved = (entries: unknown[] = [], owner = 'telegram:1') => JSON.stringify({ owner, entries })
 let clock = 0
 const said = (from: string, text: string, mine = false): Message => ({
   id: `m${clock}`,
@@ -31,6 +29,7 @@ const said = (from: string, text: string, mine = false): Message => ({
 const flush = () => vi.advanceTimersByTimeAsync(0)
 type Fold = Summarizer['summarize']
 const joining: Fold = async (about, more) => `${about}|${more}`.slice(-SUMMARY_CHARS)
+const EVERY = new Set(['anna', 'sam', ...Array.from({ length: SUMMARIES_KEPT + 1 }, (_, at) => `c${at}`)])
 
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date('2026-11-28T10:00:00Z') })
@@ -38,35 +37,47 @@ beforeEach(() => {
 })
 afterEach(() => vi.useRealTimers())
 
-async function setup(store = memory(ON), fold: Fold = joining, owner = 'telegram:1') {
+async function setup(place = keeping(saved()), fold: Fold = joining, owner = 'telegram:1') {
   const life = new Lifetime()
   const summarize = vi.fn(fold)
-  const summaries = new ChatSummaries(life, store, { summarize }, owner)
+  const summaries = new ChatSummaries(life, place.kept, { summarize }, owner)
   await summaries.start()
-  return { life, store, summarize, summaries }
+  summaries.allow(EVERY)
+  return { life, place, summarize, summaries }
 }
 
 describe('the new text of a chat', () => {
   it('is what was said since the summary, oldest first, each message cut short, the user’s own as "Me"', () => {
     const messages = [said('Anna', 'a'.repeat(2_000)), said('You', 'On my way', true), said('Anna', '   ')]
-    const fresh = newText([...messages].reverse(), 0)!
+    const fresh = newText([...messages].reverse())!
     expect(fresh.more.split('\n').map(line => [line.slice(0, 7), line.length])).toEqual([
       ['Anna: a', 406],
       ['Me: On ', 13],
     ])
     expect(fresh.at).toBe(messages[1].at)
-    expect(newText(messages, messages[1].at)).toBeNull()
+    expect(fresh.ids).toEqual([messages[1].id])
+    expect(newText(messages, fresh)).toBeNull()
+  })
+
+  it('takes a message that came in the same second as the last one summarised, once', () => {
+    const first = said('Anna', 'Lunch?')
+    const second = { ...said('Sam', 'I am in too'), at: first.at }
+    const read = newText([first])!
+    const more = newText([first, second], read)!
+    expect(more.more).toBe('Sam: I am in too')
+    expect(more.ids).toEqual([first.id, second.id])
+    expect(newText([first, second], more)).toBeNull()
   })
 
   it('leaves out a message that Telegram will delete by itself, so its words do not outlive it in a summary (Telegram API terms, 1.4)', () => {
     const fleeting: Message = { ...said('Anna', 'The door code is 4471'), fleeting: true }
-    expect(newText([fleeting], 0)).toBeNull()
-    expect(newText([said('Anna', 'Lunch?'), fleeting], 0)!.more).toBe('Anna: Lunch?')
+    expect(newText([fleeting])).toBeNull()
+    expect(newText([said('Anna', 'Lunch?'), fleeting])!.more).toBe('Anna: Lunch?')
   })
 
   it('keeps the newest messages when there is more than one fold takes', () => {
     const messages = Array.from({ length: 40 }, (_, at) => said('Anna', `${at} ${'x'.repeat(390)}`))
-    const fresh = newText(messages, 0)!
+    const fresh = newText(messages)!
     expect(fresh.more.length).toBeLessThanOrEqual(FOLD_CHARS + 20)
     expect(fresh.more).toContain('Anna: 39 ')
     expect(fresh.more).not.toContain('Anna: 0 ')
@@ -76,23 +87,23 @@ describe('the new text of a chat', () => {
 
 describe('chat summaries', () => {
   it('G5: are off until the user turns them on: nothing is summarised and nothing is kept', async () => {
-    const { summaries, summarize, store } = await setup(memory())
+    const { summaries, summarize, place } = await setup(keeping())
     expect(summaries.on).toBe(false)
     summaries.see('anna', [said('Anna', 'Lunch at the lake on Friday?')])
     await flush()
     expect(summarize).not.toHaveBeenCalled()
     expect(summaries.about('anna')).toBe('')
-    expect([...store.data.keys()]).toEqual([])
+    expect(place.state.value).toBeNull()
   })
 
   it('fold only the new messages into the summary, keep it on the phone, and never give old messages again', async () => {
-    const { summaries, summarize, store } = await setup()
+    const { summaries, summarize, place } = await setup()
     const first = [said('Anna', 'Lunch at the lake on Friday?'), said('You', 'Yes', true)]
     summaries.see('anna', first)
     await flush()
     expect(summarize).toHaveBeenCalledWith('', 'Anna: Lunch at the lake on Friday?\nMe: Yes', expect.anything())
     expect(summaries.about('anna')).toBe('|Anna: Lunch at the lake on Friday?\nMe: Yes')
-    expect(JSON.parse(store.data.get(KEY)!)[0][0]).toBe('anna')
+    expect(JSON.parse(place.state.value!)).toMatchObject({ owner: 'telegram:1', entries: [['anna', { at: first[1].at, ids: ['m1'] }]] })
     await vi.advanceTimersByTimeAsync(FOLD_GAP_MS)
     summaries.see('anna', [...first, said('Anna', 'Bring the kayak')])
     await flush()
@@ -102,7 +113,7 @@ describe('chat summaries', () => {
 
   it('take everything seen of a chat while it waits its turn: its newest message from the list and its messages from when it was opened', async () => {
     const done: ((text: string) => void)[] = []
-    const { summaries, summarize } = await setup(memory(ON), () => new Promise<string>(resolve => done.push(resolve)))
+    const { summaries, summarize } = await setup(keeping(saved()), () => new Promise<string>(resolve => done.push(resolve)))
     summaries.see('sam', [said('Sam', 'first in line')])
     const older = said('Anna', 'Lunch at the lake?')
     const newest = said('Anna', 'Bring the kayak')
@@ -126,7 +137,7 @@ describe('chat summaries', () => {
 
   it('are made one chat at a time, each chat that was seen in its turn, and a chat at most once a minute', async () => {
     const done: ((text: string) => void)[] = []
-    const { summaries, summarize } = await setup(memory(ON), () => new Promise<string>(resolve => done.push(resolve)))
+    const { summaries, summarize } = await setup(keeping(saved()), () => new Promise<string>(resolve => done.push(resolve)))
     summaries.see('anna', [said('Anna', 'one')])
     summaries.see('sam', [said('Sam', 'two')])
     expect(summarize).toHaveBeenCalledTimes(1)
@@ -144,28 +155,31 @@ describe('chat summaries', () => {
     expect(summarize).toHaveBeenLastCalledWith('about Anna', 'Anna: three', expect.anything())
   })
 
-  it('keep the old summary when the model fails, and try that chat again only after five minutes', async () => {
-    const kept = { ...ON, [KEY]: JSON.stringify([['anna', { about: 'Lunch plans.', at: 1 }]]) }
-    const { summaries, summarize } = await setup(memory(kept), async () => Promise.reject(new Error('The voice relay answered 402')))
-    const messages = [said('Anna', 'hello')]
-    summaries.see('anna', messages)
+  it('keep the old summary when the model fails, and give the same messages again after five minutes, with nothing new needed to set it off', async () => {
+    const place = keeping(saved([['anna', { about: 'Lunch plans.', at: 1, ids: [] }]]))
+    let fails = true
+    const { summaries, summarize } = await setup(place, async (about, more) => {
+      if (fails) throw new Error('The voice relay answered 402')
+      return `${about} ${more}`
+    })
+    summaries.see('anna', [said('Anna', 'Bring the kayak')])
     await flush()
     expect(summaries.about('anna')).toBe('Lunch plans.')
     await vi.advanceTimersByTimeAsync(FOLD_RETRY_MS - 1_000)
     expect(summarize).toHaveBeenCalledTimes(1)
-    summaries.see('anna', messages)
+    fails = false
     await vi.advanceTimersByTimeAsync(1_000)
     expect(summarize).toHaveBeenCalledTimes(2)
+    expect(summaries.about('anna')).toBe('Lunch plans. Anna: Bring the kayak')
   })
 
-  it('are read back from the phone at the next launch, and survive what cannot be read', async () => {
-    const kept = await setup(memory({ ...ON, [KEY]: JSON.stringify([['anna', { about: 'Lunch plans.', at: 5 }], ['bad'], 7]) }))
+  it('are read back from the phone at the next launch, and what cannot be read is deleted, with summaries off', async () => {
+    const kept = await setup(keeping(saved([['anna', { about: 'Lunch plans.', at: 5, ids: ['m9'] }], ['bad'], 7])))
+    expect(kept.summaries.on).toBe(true)
     expect(kept.summaries.about('anna')).toBe('Lunch plans.')
-    const broken = await setup(memory({ ...ON, [KEY]: '{not json' }))
-    expect(broken.summaries.about('anna')).toBe('')
-    broken.summaries.see('anna', [said('Anna', 'hello')])
-    await flush()
-    expect(broken.summarize).toHaveBeenCalledTimes(1)
+    const broken = await setup(keeping('{not json'))
+    expect(broken.summaries.on).toBe(false)
+    expect(broken.place.state.value).toBeNull()
   })
 
   it('are kept for at most 255 chats, dropping the one summarised longest ago', async () => {
@@ -179,39 +193,93 @@ describe('chat summaries', () => {
     expect(summaries.about(`c${SUMMARIES_KEPT}`)).not.toBe('')
   })
 
-  it('are dropped for a chat that is no longer on the glasses, on the phone too, also one still waiting its turn', async () => {
-    const { summaries, store, summarize } = await setup()
+  it('S1: are made only of the chats on the glasses: a chat that is not among them is never given to the model, whoever shows it', async () => {
+    const { summaries, summarize } = await setup()
+    summaries.allow(new Set(['sam']))
     summaries.see('anna', [said('Anna', 'Lunch at the lake')])
     await flush()
+    expect(summarize).not.toHaveBeenCalled()
     summaries.see('sam', [said('Sam', 'The demo moved')])
     await flush()
-    summaries.see('anna', [said('Anna', 'Bring the kayak')])
-    summaries.only(new Set(['sam']))
-    await flush()
-    expect(summaries.about('anna')).toBe('')
-    expect(summaries.about('sam')).not.toBe('')
-    expect(store.data.get(KEY)).not.toContain('anna')
-    await vi.advanceTimersByTimeAsync(FOLD_GAP_MS)
-    expect(summarize).toHaveBeenCalledTimes(2)
+    expect(summarize).toHaveBeenCalledTimes(1)
   })
 
-  it('are one account’s own: another account on this phone reads none of them', async () => {
-    const store = memory(ON)
-    const mine = await setup(store)
+  it('S1: give no chat to the model before they were told which chats are on the glasses', async () => {
+    const life = new Lifetime()
+    const summarize = vi.fn(joining)
+    const summaries = new ChatSummaries(life, keeping(saved()).kept, { summarize }, 'telegram:1')
+    await summaries.start()
+    summaries.see('anna', [said('Anna', 'Lunch at the lake')])
+    await flush()
+    expect(summarize).not.toHaveBeenCalled()
+  })
+
+  it('S1: are dropped for a chat that leaves the glasses, on the phone too: one waiting its turn, one being summarised, and one seen again later', async () => {
+    const done: ((text: string) => void)[] = []
+    const signals: AbortSignal[] = []
+    const { summaries, place, summarize } = await setup(keeping(saved()), (_about, _more, signal) => {
+      signals.push(signal)
+      return new Promise<string>(resolve => done.push(resolve))
+    })
+    summaries.see('sam', [said('Sam', 'The demo moved')])
+    done[0]('about Sam')
+    await flush()
+    summaries.see('anna', [said('Anna', 'Lunch at the lake')])
+    await flush()
+    expect(summarize).toHaveBeenCalledTimes(2)
+    summaries.allow(new Set(['sam']))
+    expect(signals[1].aborted).toBe(true)
+    done[1]('about Anna')
+    await flush()
+    summaries.see('anna', [said('Anna', 'Bring the kayak')])
+    await vi.advanceTimersByTimeAsync(FOLD_RETRY_MS)
+    expect(summarize).toHaveBeenCalledTimes(2)
+    expect(summaries.about('anna')).toBe('')
+    expect(summaries.about('sam')).toBe('about Sam')
+    expect(place.state.value).not.toContain('anna')
+  })
+
+  it('S1: are one account’s own: another account, or the sample chats, deletes them from the phone before it keeps its own, and the setting stays on', async () => {
+    const place = keeping(saved())
+    const mine = await setup(place)
     mine.summaries.see('anna', [said('Anna', 'Lunch at the lake')])
     await flush()
-    const other = await setup(store, joining, 'telegram:2')
+    expect(place.state.value).toContain('Lunch at the lake')
+    const other = await setup(place, joining, 'sample')
+    expect(other.summaries.on).toBe(true)
     expect(other.summaries.about('anna')).toBe('')
+    expect(JSON.parse(place.state.value!)).toEqual({ owner: 'sample', entries: [] })
+  })
+
+  it('S1: stay off and say so when another account’s summaries cannot be deleted from every place on the phone, until a try that works', async () => {
+    const place = keeping(saved([['anna', { about: 'Lunch plans.', at: 5, ids: [] }]]))
+    place.state.refuse = true
+    const { summaries, summarize } = await setup(place, joining, 'sample')
+    expect(summaries.on).toBe(false)
+    expect(summaries.problem).toBe(NOT_DELETED)
+    await summaries.turn(true)
+    expect(summaries.on).toBe(false)
+    summaries.see('anna', [said('Anna', 'hello')])
+    await flush()
+    expect(summarize).not.toHaveBeenCalled()
+    place.state.refuse = false
+    await summaries.turn(false)
+    expect(summaries.problem).toBeNull()
+    expect(place.state.value).toBeNull()
+    await summaries.turn(true)
+    expect(summaries.on).toBe(true)
   })
 
   it('G5: are deleted when the user turns them off, on the phone too, and a summary on its way changes nothing', async () => {
     let done: (text: string) => void = () => {}
     const signals: AbortSignal[] = []
-    const kept = { ...ON, [KEY]: JSON.stringify([['sam', { about: 'The demo.', at: 1 }]]) }
-    const { summaries, store, summarize } = await setup(memory(kept), (_about, _more, signal) => {
-      signals.push(signal)
-      return new Promise<string>(resolve => (done = resolve))
-    })
+    const { summaries, place, summarize } = await setup(
+      keeping(saved([['sam', { about: 'The demo.', at: 1, ids: [] }]])),
+      (_about, _more, signal) => {
+        signals.push(signal)
+        return new Promise<string>(resolve => (done = resolve))
+      },
+    )
     summaries.see('anna', [said('Anna', 'Lunch at the lake')])
     await flush()
     await summaries.turn(false)
@@ -221,23 +289,36 @@ describe('chat summaries', () => {
     expect(summaries.on).toBe(false)
     expect(summaries.about('anna')).toBe('')
     expect(summaries.about('sam')).toBe('')
-    expect([...store.data.keys()]).toEqual([])
+    expect(place.state.value).toBeNull()
     summaries.see('anna', [said('Anna', 'Still there?')])
     await flush()
     expect(summarize).toHaveBeenCalledTimes(1)
-    const next = await setup(store)
+    const next = await setup(place)
     expect(next.summaries.on).toBe(false)
     expect(next.summaries.about('sam')).toBe('')
   })
 
+  it('S1: say so when turning them off could not delete them from every place on the phone, and delete them at the next try', async () => {
+    const place = keeping(saved([['sam', { about: 'The demo.', at: 1, ids: [] }]]))
+    const { summaries } = await setup(place)
+    place.state.refuse = true
+    await summaries.turn(false)
+    expect(summaries.on).toBe(false)
+    expect(summaries.about('sam')).toBe('')
+    expect(summaries.problem).toBe(NOT_DELETED)
+    place.state.refuse = false
+    await summaries.turn(false)
+    expect(summaries.problem).toBeNull()
+    expect(place.state.value).toBeNull()
+  })
+
   it('stay on at the next launch once turned on, and tell the phone page when they change', async () => {
-    const { summaries, store } = await setup(memory())
+    const { summaries, place } = await setup(keeping())
     let told = 0
     summaries.onChange(() => told++)
     await summaries.turn(true)
     expect(told).toBe(1)
-    expect(store.data.get(SUMMARIES_ON_KEY)).toBe('on')
-    expect((await setup(store)).summaries.on).toBe(true)
+    expect((await setup(place)).summaries.on).toBe(true)
   })
 
   it('A4: stop with their lifetime', async () => {

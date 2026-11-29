@@ -2,6 +2,7 @@ import { createStore, evenPlace, webPlace, type EvenStorage, type Place, type St
 
 const SESSION_KEY = 'telegram-session'
 const GOOGLE_KEY = 'google-sign-in'
+const SUMMARIES_KEY = 'chat-summaries'
 
 export interface Kept {
   load(): Promise<string | null>
@@ -12,6 +13,7 @@ export interface AppStore {
   store: Store
   sessions: Kept
   google: Kept
+  summaries: Kept
 }
 
 export function storeOver(places: readonly Place[]): AppStore {
@@ -25,7 +27,7 @@ export function storeOver(places: readonly Place[]): AppStore {
       for (const removal of removals) if (removal.status === 'rejected') throw removal.reason
     },
   })
-  return { store, sessions: kept(SESSION_KEY), google: kept(GOOGLE_KEY) }
+  return { store, sessions: kept(SESSION_KEY), google: kept(GOOGLE_KEY), summaries: kept(SUMMARIES_KEY) }
 }
 
 export const appStore = (bridge: EvenStorage): AppStore => storeOver([evenPlace(bridge), webPlace()])

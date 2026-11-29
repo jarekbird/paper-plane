@@ -28,7 +28,7 @@ const summarizer = how.said ? demoSummarizer() : relay ? summarizerThrough(relay
 
 const life = new Lifetime()
 const bridge = await waitForEvenAppBridge()
-const { store, sessions, google } = appStore(bridge)
+const { store, sessions, google, summaries } = appStore(bridge)
 
 const samples = demoMessenger()
 
@@ -66,7 +66,7 @@ await startApp({
   ...(own ? { telegram: own } : {}),
   ...(hearing ? { hearing } : {}),
   ...(writer ? { writer } : {}),
-  ...(summarizer ? { summarizer } : {}),
+  ...(summarizer ? { summaries: { summarizer, kept: summaries } } : {}),
   calendar: { sample: demoCalendar(), ...(calendar ? { own: calendar } : {}) },
   build: { telegram: how.own === 'telegram', voice: Boolean(relay) && !how.said, calendar: Boolean(calendar) },
   phone: (session, parts) => startPhone(session, document.getElementById('app')!, parts),

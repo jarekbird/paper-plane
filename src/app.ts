@@ -18,7 +18,8 @@ import type { PhoneParts } from './phone/page.ts'
 import type { Build } from './phone/privacy.ts'
 import { SignIn } from './phone/signin.ts'
 import { Phrases } from './phrases.ts'
-import { ChatSummaries, summariesKey } from './summaries.ts'
+import type { Kept } from './store.ts'
+import { ChatSummaries } from './summaries.ts'
 import { UNREACHABLE } from './trouble.ts'
 
 export type Scope = 'sample' | 'telegram' | 'connecting' | 'offline'
@@ -31,7 +32,7 @@ export interface AppParts {
   telegram?: { account: Account; messenger: Messenger }
   hearing?: Hearing
   writer?: Writer
-  summarizer?: Summarizer
+  summaries?: { summarizer: Summarizer; kept: Kept }
   calendar?: { sample: Calendar; own?: { account: CalendarAccount; calendar(): Calendar } }
   build?: Build
   phone?: (session: Lifetime, parts: PhoneParts) => void
@@ -56,7 +57,8 @@ const ownerOf = (who: Who | null) => (who ? `telegram:${who.id}` : 'sample')
 const SAMPLE_TITLE = 'Sample chats'
 
 export async function startApp(parts: AppParts): Promise<App> {
-  const { life, display, store, sample, telegram, hearing, writer, summarizer, phone } = parts
+  const { life, display, store, sample, telegram, hearing, writer, phone } = parts
+  const summarising = parts.summaries
   const build = parts.build ?? { telegram: false, voice: false, calendar: false }
   const calendars = parts.calendar
   const connect = calendars?.own ? new Connect(life, calendars.own.account) : null
@@ -106,11 +108,9 @@ export async function startApp(parts: AppParts): Promise<App> {
     session.end()
     session = life.child()
     const current = session
-    const left = shown?.who
-    if (left && left.id !== who?.id) void store.remove(summariesKey(ownerOf(left))).catch(() => {})
     const messenger = who && telegram ? telegram.messenger : sample.messenger
     const opened = new Inbox(current, messenger, store, ownerOf(who))
-    const topics = summarizer ? new ChatSummaries(current, store, summarizer, ownerOf(who)) : null
+    const topics = summarising ? new ChatSummaries(current, summarising.kept, summarising.summarizer, ownerOf(who)) : null
     scope = who ? 'telegram' : 'sample'
     inbox = opened
     summaries = topics
@@ -133,19 +133,19 @@ export async function startApp(parts: AppParts): Promise<App> {
     if (ended && !who) shell.notice(ENDED)
     phone?.(current, { inbox: opened, phrases, signIn, connect, summaries: topics, note: NOTES[scope], build })
     const feed = () => {
-      if (!topics?.on || opened.empty === 'loading') return
+      if (!topics || opened.empty === 'loading') return
       const on = opened.shown()
-      topics.only(new Set(on.map(chat => chat.id)))
+      topics.allow(new Set(on.map(chat => chat.id)))
       for (const chat of on) if (chat.last) topics.see(chat.id, [chat.last])
     }
     if (topics) {
       current.own(opened.onChange(feed))
       current.own(topics.onChange(feed))
+      void topics.start().catch(() => {})
     }
     const fill = async () => {
       await current.guard(opened.start())
       if (!who && opened.fresh) await current.guard(opened.pick(sample.picks))
-      await current.guard(topics?.start())
     }
     void fill().catch(() => {})
   }

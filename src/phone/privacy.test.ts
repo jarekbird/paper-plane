@@ -12,7 +12,10 @@ const text = (build: { telegram: boolean; voice: boolean; calendar: boolean }) =
 describe('what the phone page says leaves the phone', () => {
   it('S1: with Telegram and voice, names Telegram, the relay with the sound and the words, and that nothing of Telegram goes with them', () => {
     const all = text(ALL)
-    expect(all).toMatch(/To Telegram: .*straight from this phone to Telegram\. No server of ours/)
+    expect(all).toMatch(
+      /To Telegram: .*straight from this phone to Telegram\. No server of ours is in between, and none ever sees them, unless you turn on Chat summaries\./,
+    )
+    expect(text({ ...ALL, voice: false })).toMatch(/No server of ours is in between, and none ever sees them\./)
     expect(all).toMatch(/When you hold to talk: The sound of that hold goes to Paper Plane's relay/)
     expect(all).toMatch(/no message, no chat name and no person's name from Telegram/)
     expect(all).toMatch(/OpenRouter/)

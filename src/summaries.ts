@@ -1,24 +1,34 @@
-import { LifetimeEnded, type Lifetime, type Store, type Timer } from 'earshot'
+import { LifetimeEnded, type Lifetime, type Timer } from 'earshot'
 import { SUMMARY_CHARS, type Message, type Summarizer } from './messenger.ts'
+import type { Kept } from './store.ts'
 
 export const FOLD_CHARS = 6_000
 export const MESSAGE_CHARS = 400
 export const FOLD_GAP_MS = 60_000
 export const FOLD_RETRY_MS = 5 * 60_000
 export const SUMMARIES_KEPT = 255
-export const SUMMARIES_ON_KEY = 'chat-summaries-on'
-export const summariesKey = (owner: string): string => `chat-summaries:${owner}`
+export const NOT_DELETED = 'Could not delete the summaries from this phone. Try again.'
 
-interface Entry {
-  about: string
+interface Read {
   at: number
+  ids: readonly string[]
+}
+
+interface Entry extends Read {
+  about: string
+}
+
+interface Saved {
+  owner: string
+  entries: [string, Entry][]
 }
 
 const said = (message: Message) => `${message.mine ? 'Me' : message.from}: ${message.text.trim().slice(0, MESSAGE_CHARS)}`
 
-export function newText(messages: readonly Message[], after: number): { more: string; at: number } | null {
+export function newText(messages: readonly Message[], read: Read = { at: 0, ids: [] }): ({ more: string } & Read) | null {
   const fresh = messages
-    .filter(message => !message.fleeting && message.text.trim() && message.at > after)
+    .filter(message => !message.fleeting && message.text.trim() !== '')
+    .filter(message => message.at > read.at || (message.at === read.at && !read.ids.includes(message.id)))
     .sort((one, other) => one.at - other.at)
   if (!fresh.length) return null
   const lines: string[] = []
@@ -29,34 +39,46 @@ export function newText(messages: readonly Message[], after: number): { more: st
     lines.unshift(line)
     length += line.length
   }
-  return { more: lines.join('\n'), at: fresh[fresh.length - 1].at }
+  const at = fresh[fresh.length - 1].at
+  const newest = fresh.filter(message => message.at === at).map(message => message.id)
+  return { more: lines.join('\n'), at, ids: at === read.at ? [...read.ids, ...newest] : newest }
 }
+
+const merged = (one: readonly Message[], other: readonly Message[]): Message[] => [
+  ...new Map([...one, ...other].map(message => [message.id, message])).values(),
+]
 
 export class ChatSummaries {
   readonly #life: Lifetime
-  readonly #store: Store
+  readonly #kept: Kept
   readonly #summarizer: Summarizer
-  readonly #key: string
+  readonly #owner: string
   readonly #now: () => number
   readonly #listeners = new Set<() => void>()
   readonly #nextAt = new Map<string, number>()
-  readonly #waiting = new Map<string, readonly Message[]>()
+  readonly #waiting = new Map<string, Message[]>()
   #entries = new Map<string, Entry>()
+  #allowed: ReadonlySet<string> = new Set()
   #on = false
   #ready = false
+  #problem: string | null = null
   #folding: { chat: string; life: Lifetime } | null = null
   #timer: Timer | null = null
 
-  constructor(life: Lifetime, store: Store, summarizer: Summarizer, owner: string, now: () => number = Date.now) {
+  constructor(life: Lifetime, kept: Kept, summarizer: Summarizer, owner: string, now: () => number = Date.now) {
     this.#life = life
-    this.#store = store
+    this.#kept = kept
     this.#summarizer = summarizer
-    this.#key = summariesKey(owner)
+    this.#owner = owner
     this.#now = now
   }
 
   get on(): boolean {
     return this.#on
+  }
+
+  get problem(): string | null {
+    return this.#problem
   }
 
   onChange(told: () => void): () => void {
@@ -66,38 +88,42 @@ export class ChatSummaries {
 
   async start(): Promise<void> {
     const life = this.#life
-    const [on, saved] = await life.guard(
-      Promise.all([this.#store.get(SUMMARIES_ON_KEY).catch(() => null), this.#store.get(this.#key).catch(() => null)]),
-    )
-    this.#on = on === 'on'
-    this.#entries = this.#on ? parse(saved) : new Map()
+    const raw = await life.guard(this.#kept.load().catch(() => null))
+    const saved = parse(raw)
+    if (saved?.owner === this.#owner) {
+      this.#entries = new Map(saved.entries)
+      this.#on = true
+    } else if (raw !== null) {
+      const gone = await life.guard(this.#forget())
+      this.#on = gone && saved !== null
+      if (this.#on) await life.guard(this.#save().catch(() => {}))
+    }
     this.#ready = true
     this.#tell()
   }
 
   async turn(on: boolean): Promise<void> {
     const life = this.#life
-    if (!this.#ready || on === this.#on) return
-    this.#on = on
-    if (!on) this.#drop()
-    this.#tell()
-    await life.guard<unknown>(
-      on ? this.#store.set(SUMMARIES_ON_KEY, 'on') : Promise.all([this.#store.remove(SUMMARIES_ON_KEY), this.#store.remove(this.#key)]),
-    )
+    if (!this.#ready) return
+    if (on) {
+      if (this.#on || this.#problem !== null) return
+      this.#on = true
+      this.#tell()
+      await life.guard(this.#save())
+      return
+    }
+    if (!this.#on && this.#problem === null) return
+    this.#on = false
+    this.#drop()
+    await life.guard(this.#forget())
   }
 
   about(chat: string): string {
     return this.#on ? (this.#entries.get(chat)?.about ?? '') : ''
   }
 
-  see(chat: string, messages: readonly Message[]): void {
-    if (!this.#on || !this.#ready || this.#life.ended) return
-    const seen = new Map([...(this.#waiting.get(chat) ?? []), ...messages].map(message => [message.id, message]))
-    this.#waiting.set(chat, [...seen.values()])
-    this.#next()
-  }
-
-  only(chats: ReadonlySet<string>): void {
+  allow(chats: ReadonlySet<string>): void {
+    this.#allowed = chats
     if (!this.#on || !this.#ready || this.#life.ended) return
     for (const chat of [...this.#waiting.keys()]) if (!chats.has(chat)) this.#waiting.delete(chat)
     if (this.#folding && !chats.has(this.#folding.chat)) this.#folding.life.end()
@@ -107,8 +133,27 @@ export class ChatSummaries {
     void this.#save().catch(() => {})
   }
 
+  see(chat: string, messages: readonly Message[]): void {
+    if (!this.#on || !this.#ready || this.#life.ended || !this.#allowed.has(chat)) return
+    this.#waiting.set(chat, merged(this.#waiting.get(chat) ?? [], messages))
+    this.#next()
+  }
+
+  async #forget(): Promise<boolean> {
+    try {
+      await this.#life.guard(this.#kept.save(null))
+      this.#problem = null
+    } catch (error) {
+      if (error instanceof LifetimeEnded) throw error
+      this.#problem = NOT_DELETED
+    }
+    this.#tell()
+    return this.#problem === null
+  }
+
   #save(): Promise<void> {
-    return this.#life.guard(this.#store.set(this.#key, JSON.stringify([...this.#entries])))
+    const saved: Saved = { owner: this.#owner, entries: [...this.#entries] }
+    return this.#life.guard(this.#kept.save(JSON.stringify(saved)))
   }
 
   #drop(): void {
@@ -132,22 +177,22 @@ export class ChatSummaries {
       }
       this.#waiting.delete(chat)
       const entry = this.#entries.get(chat)
-      const fresh = newText(messages, entry?.at ?? 0)
+      const fresh = newText(messages, entry)
       if (!fresh) continue
-      void this.#fold(chat, entry?.about ?? '', fresh)
+      void this.#fold(chat, entry?.about ?? '', fresh, messages)
       return
     }
     this.#timer?.cancel()
     this.#timer = soonest === Infinity ? null : this.#life.timeout(() => this.#next(), soonest - this.#now())
   }
 
-  async #fold(chat: string, about: string, fresh: { more: string; at: number }): Promise<void> {
+  async #fold(chat: string, about: string, fresh: { more: string } & Read, messages: readonly Message[]): Promise<void> {
     const life = this.#life.child()
     const folding = (this.#folding = { chat, life })
     try {
       const next = (await life.guard(this.#summarizer.summarize(about, fresh.more, life.signal))).slice(0, SUMMARY_CHARS)
       this.#entries.delete(chat)
-      this.#entries.set(chat, { about: next, at: fresh.at })
+      this.#entries.set(chat, { about: next, at: fresh.at, ids: fresh.ids })
       for (const oldest of this.#entries.keys()) {
         if (this.#entries.size <= SUMMARIES_KEPT) break
         this.#entries.delete(oldest)
@@ -155,7 +200,10 @@ export class ChatSummaries {
       this.#nextAt.set(chat, this.#now() + FOLD_GAP_MS)
       await life.guard(this.#save())
     } catch (error) {
-      if (!(error instanceof LifetimeEnded)) this.#nextAt.set(chat, this.#now() + FOLD_RETRY_MS)
+      if (!(error instanceof LifetimeEnded) && this.#on && this.#allowed.has(chat)) {
+        this.#nextAt.set(chat, this.#now() + FOLD_RETRY_MS)
+        this.#waiting.set(chat, merged(messages, this.#waiting.get(chat) ?? []))
+      }
     } finally {
       life.end()
       if (this.#folding === folding) {
@@ -170,18 +218,19 @@ export class ChatSummaries {
   }
 }
 
-function parse(saved: string | null): Map<string, Entry> {
-  const entries = new Map<string, Entry>()
+function parse(raw: string | null): Saved | null {
   try {
-    const rows: unknown = JSON.parse(saved ?? '[]')
-    if (!Array.isArray(rows)) return entries
-    for (const row of rows) {
+    const saved = JSON.parse(raw ?? 'null') as Partial<Saved> | null
+    if (typeof saved?.owner !== 'string' || !Array.isArray(saved.entries)) return null
+    const entries: [string, Entry][] = []
+    for (const row of saved.entries as unknown[]) {
       const [chat, entry] = Array.isArray(row) ? (row as [unknown, Partial<Entry> | null]) : []
-      if (typeof chat === 'string' && typeof entry?.about === 'string' && typeof entry.at === 'number')
-        entries.set(chat, { about: entry.about.slice(0, SUMMARY_CHARS), at: entry.at })
+      if (typeof chat !== 'string' || typeof entry?.about !== 'string' || typeof entry.at !== 'number') continue
+      const ids = Array.isArray(entry.ids) ? entry.ids.filter(id => typeof id === 'string') : []
+      entries.push([chat, { about: entry.about.slice(0, SUMMARY_CHARS), at: entry.at, ids }])
     }
+    return { owner: saved.owner, entries }
   } catch {
-    return new Map()
+    return null
   }
-  return entries
 }

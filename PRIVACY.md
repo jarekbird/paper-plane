@@ -7,7 +7,7 @@ word alike.
 ## To Telegram
 
 Your sign-in, the chats you open and what you send go straight from this phone to Telegram. No server of ours is in
-between, and none ever sees them.
+between, and none ever sees them, unless you turn on Chat summaries.
 
 You sign in with your own number, the code Telegram sends you, and your password if the account has one. They are
 typed on the phone and go to Telegram only.
@@ -66,6 +66,8 @@ Signing out or disconnecting removes a sign-in. While Chat summaries is on, a su
 is kept here too. Turning it off deletes them all, and signing out deletes that account’s.
 
 They are kept in the Even Realities app's storage for this app, and in the web view's own storage as a second copy.
+Summaries count as deleted only when both copies are gone: if one cannot be deleted, the phone page says so, and
+summaries stay off until a try that works.
 
 ## Kept by us
 

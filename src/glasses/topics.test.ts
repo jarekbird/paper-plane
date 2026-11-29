@@ -5,6 +5,7 @@ import { demoMessenger } from '../demo/messenger.ts'
 import { demoSummarizer } from '../demo/summary.ts'
 import { Inbox } from '../inbox.ts'
 import { Phrases } from '../phrases.ts'
+import { storeOver } from '../store.ts'
 import { ChatSummaries } from '../summaries.ts'
 import { startGlasses } from './app.ts'
 import { display } from './display.ts'
@@ -31,9 +32,10 @@ async function world(said: string[], { on = true, picks = [], answer = () => ({}
   await inbox.start()
   await inbox.pick(picks)
   const summarize = vi.fn(demoSummarizer().summarize)
-  const topics = new ChatSummaries(life, store, { summarize }, 'sample')
+  const topics = new ChatSummaries(life, storeOver([memoryPlace()]).summaries, { summarize }, 'sample')
   await topics.start()
   await topics.turn(on)
+  topics.allow(new Set(inbox.shown().map(chat => chat.id)))
   const asked: Question[] = []
   const model: NavigatorModel = {
     choose: async question => {
@@ -57,7 +59,7 @@ async function world(said: string[], { on = true, picks = [], answer = () => ({}
     fake.release()
     await settle()
   }
-  return { ...app, life, fake, inbox, topics, summarize, asked, say }
+  return { ...app, life, fake, inbox, messenger, topics, summarize, asked, say }
 }
 
 beforeEach(() => void vi.useFakeTimers())
@@ -153,6 +155,55 @@ describe('asking for a chat by what it is about', () => {
   })
 })
 
+describe('a lookup that is still waiting for the model', () => {
+  const waiting = () => {
+    let release: () => void = () => {}
+    const answer = (question: Question) =>
+      new Promise<Record<string, number>>(resolve => (release = () => resolve(sureOf('Sam')(question))))
+    return { answer, release: () => release() }
+  }
+
+  it('A5: is called off by a new hold, so its answer cannot open a chat while the user is speaking again', async () => {
+    const held = waiting()
+    const { say, router, fake } = await world(['open the chat about the kayak', 'never mind'], { answer: held.answer })
+    await say()
+    fake.hold()
+    await settle(50)
+    held.release()
+    await settle()
+    expect(router.current.id).toBe('chats')
+    fake.release()
+    await settle()
+    expect(router.current.id).not.toBe('chat:sam')
+  })
+
+  it('A5: is called off when the user goes somewhere else, also when they are back on the list before the answer', async () => {
+    const held = waiting()
+    const { say, router, fake } = await world(['open the chat about the kayak'], { answer: held.answer })
+    await say()
+    await settle(3_000)
+    fake.tap()
+    await settle()
+    expect(router.current.id).toBe('chat:anna')
+    fake.double()
+    await settle()
+    expect(router.current.id).toBe('chats')
+    held.release()
+    await settle()
+    expect(router.current.id).toBe('chats')
+  })
+
+  it('G5: is called off when chat summaries are turned off meanwhile', async () => {
+    const held = waiting()
+    const { say, router, topics } = await world(['open the chat about the kayak'], { answer: held.answer })
+    await say()
+    await topics.turn(false)
+    held.release()
+    await settle()
+    expect(router.current.id).toBe('chats')
+  })
+})
+
 describe('what the glasses give the chat summaries', () => {
   it('is the messages of a chat the user opens, while summaries are on', async () => {
     const { fake, summarize } = await world([])
@@ -160,6 +211,17 @@ describe('what the glasses give the chat summaries', () => {
     await settle()
     expect(summarize).toHaveBeenCalledTimes(1)
     expect(summarize.mock.calls[0][1]).toContain('Anna: ')
+  })
+
+  it('S1: is nothing of a chat that is no longer on the glasses, though its screen is still open and a message arrives in it', async () => {
+    const { fake, summarize, topics, messenger } = await world([])
+    fake.tap()
+    await settle()
+    expect(summarize).toHaveBeenCalledTimes(1)
+    topics.allow(new Set(['sam']))
+    messenger.arrive('anna', 'Anna', 'One more thing')
+    await settle(61_000)
+    expect(summarize).toHaveBeenCalledTimes(1)
   })
 
   it('G5: is nothing while they are off', async () => {

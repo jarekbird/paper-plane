@@ -782,28 +782,35 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
     router.open(picker)
   }
 
+  let finding: Lifetime | null = null
+  const forgetFinding = () => {
+    finding?.end()
+    finding = null
+  }
   const byTopic = (words: string): boolean => {
     const finder = hearing?.model
     const topics = parts.topics
     const chats = inbox.shown().slice(0, TOPICS)
     if (!topics?.on || !finder || !chats.length || words.replace(NO_TOPIC, '').trim() === '') return false
-    const from = router.current
     const options = chats.map((chat, at) => {
       const about = topics.about(chat.id)
       return { id: `chat${at}`, say: `${open.say}: ${chat.title}`, ...(about ? { context: `About: ${about}` } : {}) }
     })
+    forgetFinding()
+    const asking = (finding = life.child())
     const find = async () => {
       let chances: Record<string, number> = {}
       try {
-        chances = await life.guard(finder.choose({ words, screen: BY_TOPIC, options: [NONE_OF_THESE, ...options] }, life))
+        chances = await asking.guard(finder.choose({ words, screen: BY_TOPIC, options: [NONE_OF_THESE, ...options] }, asking))
       } catch (error) {
         if (error instanceof LifetimeEnded) return
       }
-      if (router.current !== from) return
+      if (finding !== asking) return
+      forgetFinding()
       const [best] = options
         .map((option, at) => ({ chat: chats[at], chance: chances[option.id] ?? 0 }))
         .sort((one, other) => other.chance - one.chance)
-      if (best.chance >= SURE && inbox.shown().some(chat => chat.id === best.chat.id)) router.jump(chatScreen(best.chat.id))
+      if (best.chance >= SURE && topics.on && inbox.shown().some(chat => chat.id === best.chat.id)) router.jump(chatScreen(best.chat.id))
       else pick([])
     }
     shell.notice(WORDS.finding)
@@ -961,6 +968,7 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
             agents: [choose, dictate],
             otherwise: 'A reply to send to the chat on screen, or the name of a chat to choose',
             onListen: () => {
+              forgetFinding()
               said = null
               held = router.current
             },
@@ -975,6 +983,8 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
     }),
   )
   life.own(inbox.onChange(redraw))
+  life.own(router.onChange(forgetFinding))
+  if (parts.topics) life.own(parts.topics.onChange(() => void (parts.topics?.on || forgetFinding())))
   if (parts.onDiary) life.own(parts.onDiary(redraw))
   life.own(phrases.onChange(redraw))
 

@@ -20,7 +20,7 @@ export function whatLeaves(build: Build): Leaving[] {
     {
       heading: 'To Telegram',
       text: build.telegram
-        ? 'Your sign-in, the chats you open and what you send go straight from this phone to Telegram. No server of ours is in between, and none ever sees them.'
+        ? `Your sign-in, the chats you open and what you send go straight from this phone to Telegram. No server of ours is in between, and none ever sees them${build.voice ? ', unless you turn on Chat summaries' : ''}.`
         : 'Nothing. This build has no Telegram in it: the chats you see are samples.',
     },
     {
