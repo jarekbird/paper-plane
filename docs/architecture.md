@@ -69,8 +69,7 @@ the way a sign-in is: only when every copy on the phone is gone (`Kept` in `src/
 deletions run one after the other, across accounts too, so a write still on its way cannot bring back what was
 deleted after it. Turning summaries off deletes it, and they count as off from that moment, not from when the
 deletion is done. Another account, or the sample chats after a sign-out or a sign-in ended elsewhere, deletes it
-before keeping its own, also when that is only found out at the next launch. An entry that cannot be read is taken
-for someone's and deleted. If a copy cannot be deleted, summaries stay off and the phone page says so, until a try
+before keeping its own, also when that is only found out at the next launch. An entry of which any copy cannot be read is taken for someone's and deleted, in every copy. If a copy cannot be deleted, summaries stay off and the phone page says so, until a try
 that works.
 
 The summaries serve one thing: when the user says "open" or "message" and the phone finds no chat by name, the

@@ -31,6 +31,16 @@ describe('where the sign-in is kept on the phone', () => {
     expect(await createStore([web.place]).get('chat-summaries')).toBeNull()
   })
 
+  it('S1: does not read chat summaries as absent while one copy cannot be read, though a sign-in is still read from the copy that answers', async () => {
+    const even = failing(memoryPlace())
+    const { summaries, sessions } = storeOver([even.place, memoryPlace()])
+    await createStore([even.place]).set('chat-summaries', '{"owner":"telegram:1","entries":[]}')
+    await sessions.save('session-1')
+    even.state.reads = false
+    await expect(summaries.load()).rejects.toThrow()
+    expect(await sessions.load()).toBe('session-1')
+  })
+
   it('S1: runs a write and a deletion of one entry one after the other, so a write still on its way cannot bring back what was deleted after it', async () => {
     const even = memoryPlace()
     let holding = false

@@ -19,15 +19,19 @@ export interface AppStore {
 export function storeOver(places: readonly Place[]): AppStore {
   const store = createStore([...places])
   const each = places.map(place => createStore([place]))
-  const kept = (key: string): Kept => {
+  const kept = (key: string, everyCopy = false): Kept => {
     let line: Promise<unknown> = Promise.resolve()
+    const read = async () => {
+      if (everyCopy) await Promise.all(places.map(place => place.read(key)))
+      return store.get(key)
+    }
     const write = async (value: string | null) => {
       if (value !== null) return store.set(key, value)
       const removals = await Promise.allSettled(each.map(one => one.remove(key)))
       for (const removal of removals) if (removal.status === 'rejected') throw removal.reason
     }
     return {
-      load: () => store.get(key),
+      load: read,
       save: value => {
         const written = line.then(() => write(value))
         line = written.catch(() => {})
@@ -35,7 +39,7 @@ export function storeOver(places: readonly Place[]): AppStore {
       },
     }
   }
-  return { store, sessions: kept(SESSION_KEY), google: kept(GOOGLE_KEY), summaries: kept(SUMMARIES_KEY) }
+  return { store, sessions: kept(SESSION_KEY), google: kept(GOOGLE_KEY), summaries: kept(SUMMARIES_KEY, true) }
 }
 
 export const appStore = (bridge: EvenStorage): AppStore => storeOver([evenPlace(bridge), webPlace()])

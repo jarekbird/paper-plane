@@ -1,7 +1,7 @@
-import { Lifetime } from 'earshot'
+import { createStore, Lifetime, memoryPlace, type Place } from 'earshot'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SUMMARY_CHARS, type Message, type Summarizer } from './messenger.ts'
-import type { Kept } from './store.ts'
+import { storeOver, type Kept } from './store.ts'
 import { ChatSummaries, FOLD_CHARS, FOLD_GAP_MS, FOLD_RETRY_MS, newText, NOT_DELETED, SUMMARIES_KEPT } from './summaries.ts'
 
 const keeping = (start: string | null = null) => {
@@ -328,6 +328,36 @@ describe('chat summaries', () => {
     expect(again.summaries.problem).toBeNull()
     place.kept.load = load
     expect(place.state.value).toBeNull()
+  })
+
+  it('S1: delete every copy before they can be turned on when one copy on the phone cannot be read and the other is empty, and refuse while that fails', async () => {
+    const reads = { fail: true }
+    const writes = { fail: true }
+    const old = memoryPlace()
+    await createStore([old]).set('chat-summaries', saved([['anna', { about: 'Lunch plans.', at: 5, ids: [] }]], 'telegram:2'))
+    const unreadable: Place = {
+      read: key => (reads.fail ? Promise.reject(new Error('unreadable')) : old.read(key)),
+      write: (key, value) => (writes.fail ? Promise.reject(new Error('unwritable')) : old.write(key, value)),
+    }
+    const kept = storeOver([unreadable, memoryPlace()]).summaries
+    const start = async () => {
+      const summaries = new ChatSummaries(new Lifetime(), kept, { summarize: vi.fn(joining) }, 'sample')
+      await summaries.start()
+      return summaries
+    }
+    const stuck = await start()
+    expect(stuck.on).toBe(false)
+    expect(stuck.problem).toBe(NOT_DELETED)
+    await stuck.turn(true)
+    expect(stuck.on).toBe(false)
+    writes.fail = false
+    const cleared = await start()
+    expect(cleared.problem).toBeNull()
+    expect(cleared.on).toBe(false)
+    reads.fail = false
+    expect(await createStore([old]).get('chat-summaries')).toBeNull()
+    await cleared.turn(true)
+    expect(cleared.on).toBe(true)
   })
 
   it('A5: are off, and say so to whoever listens, at once when turned off, not only when the deletion is done', async () => {
