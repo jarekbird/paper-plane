@@ -45,9 +45,9 @@ stove, in a meeting, on a bike.
 
 - It is voice first, because it is built on Earshot, the author's opinionated open-source framework for G2 apps. The
   app declares what it can do as actions, and the touchpad, Even's menu and your voice all run those same actions.
-  So one hold and one sentence open any chat on your glasses, or start a message to it, from any screen, with no
-  menus to walk, and run whatever the screen in front of you can do: a navigator picks the action and its target,
-  and an action that matters asks first.
+  So one hold and one sentence open any chat on your glasses from any screen, or start a message to a person or a
+  group there, with no menus to walk, and run whatever the screen in front of you can do: a navigator picks the
+  action and its target, and an action that matters asks first.
 - It is a real Telegram client, signed in as you, running on your phone. No bot, and no server to host: install,
   sign in, done.
 - No AI model reads your messages unless you turn that on. AI turns what *you say* into a message; to open a chat
