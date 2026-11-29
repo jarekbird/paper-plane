@@ -89,6 +89,7 @@ const WORDS = {
   listedChats: 'the chats on the list',
   notRead: 'Could not mark them read',
   noChats: 'Pick your chats on the phone',
+  noneYet: 'No chats yet',
   loading: 'Loading…',
   noLoad: 'Could not load this chat',
   noMessages: 'No messages yet',
@@ -732,11 +733,11 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
   const chatTargets = (chats: readonly Chat[]) => chats.map(chat => ({ id: chat.id, say: label(chat), value: chat, private: true }))
 
   const elsewhere = (words: string) => {
-    const picked = new Set(inbox.picked().map(chat => chat.id))
+    const shown = new Set(inbox.shown().map(chat => chat.id))
     return (
       addressed(
         words,
-        inbox.all().filter(chat => !picked.has(chat.id)),
+        inbox.all().filter(chat => !shown.has(chat.id)),
       ).matches.length > 0
     )
   }
@@ -745,12 +746,12 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
     const heard = said
     said = null
     if (!heard) return { matches: [], rest: '', elsewhere: false }
-    const found = addressed(heard.words, inbox.picked())
+    const found = addressed(heard.words, inbox.shown())
     return { matches: found.matches, rest: found.rest, elsewhere: found.matches.length === 0 && elsewhere(heard.words) }
   }
 
   const pick = (among: readonly Chat[]) => {
-    const offered = () => (among.length ? inbox.picked().filter(chat => among.some(wanted => wanted.id === chat.id)) : inbox.picked())
+    const offered = () => (among.length ? inbox.shown().filter(chat => among.some(wanted => wanted.id === chat.id)) : inbox.shown())
     const one = action<Chat>({
       id: 'open-one',
       say: 'Choose chat',
@@ -771,7 +772,7 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
     id: 'open',
     say: 'Open chat',
     hint: 'Shows the newest messages of one chat, which the user may name',
-    targets: () => chatTargets(inbox.picked()),
+    targets: () => chatTargets(inbox.shown()),
     choose: () => {
       const { matches, elsewhere } = named()
       if (elsewhere) shell.notice(WORDS.notOnGlasses)
@@ -785,7 +786,7 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
     id: 'message',
     say: 'Message someone',
     hint: 'Starts a message to a chat the user names, with the words that follow the name',
-    targets: () => chatTargets(inbox.picked()),
+    targets: () => chatTargets(inbox.shown()),
     choose: () => {
       const { matches, rest, elsewhere } = named()
       if (elsewhere) shell.notice(WORDS.notOnGlasses)
@@ -799,7 +800,7 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
 
   const unread = () =>
     inbox
-      .picked()
+      .shown()
       .filter(hasNew)
       .map(chat => chat.id)
       .sort()
@@ -843,9 +844,9 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
       context: () => 'The list of chats',
       view: () =>
         list({
-          title: inbox.problem && inbox.picked().length ? inbox.problem : (nextMeeting() ?? parts.title ?? WORDS.title),
+          title: inbox.problem && inbox.shown().length ? inbox.problem : (nextMeeting() ?? parts.title ?? WORDS.title),
           action: open,
-          empty: inbox.problem ?? WORDS.noChats,
+          empty: inbox.problem ?? { loading: WORDS.loading, none: WORDS.noneYet, unpicked: WORDS.noChats }[inbox.empty],
         }),
     },
     actions: () => [open, message, readAll],
@@ -879,7 +880,7 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
       if (replies && instructed(question.words)) return Promise.resolve({ [pass.id]: 1 })
       if (command && !offered.some(option => sameWords(option.say, question.words))) {
         const meant = command === 'message' ? message : open
-        const nobody = addressed(question.words, inbox.picked()).matches.length === 0
+        const nobody = addressed(question.words, inbox.shown()).matches.length === 0
         const replying = replies && nobody && !(NAMES_A_CHAT.test(question.words) && elsewhere(question.words))
         const option = replying ? pass : offered.find(one => one.say === meant.say)
         if (option) return Promise.resolve({ [option.id]: 1 })

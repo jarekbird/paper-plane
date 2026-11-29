@@ -91,9 +91,20 @@ describe('the list of chats', () => {
     expect(fake.lines()).toEqual(['Paper Plane', '> @ Launch crew (1)', 'Anna', 'Glasses news', 'Sam'])
   })
 
-  it('says where to pick chats when none is picked', async () => {
+  it('shows every chat while none is picked, so a new sign-in is not an empty screen', async () => {
     const { fake } = await world([])
+    expect(fake.lines()).toEqual(['Paper Plane', '> Anna (2)', '@ Launch crew (1)', 'Glasses news', 'Sam'])
+  })
+
+  it('says where to pick chats when the only picked chat is no longer in the account', async () => {
+    const { fake } = await world(['left-long-ago'])
     expect(fake.lines()).toEqual(['Paper Plane', 'Pick your chats on the phone'])
+  })
+
+  it('opens any chat by name while none is picked', async () => {
+    const { say, router } = await world([], ['open Sam'])
+    await say()
+    expect(router.current.id).toBe('chat:sam')
   })
 
   it('counts a message that arrives in a picked chat', async () => {

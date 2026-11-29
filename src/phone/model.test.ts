@@ -12,6 +12,56 @@ async function world() {
   return { inbox, store, messenger }
 }
 
+describe('what the glasses show', () => {
+  it('is every chat while none is picked, the ones with something new first', async () => {
+    const { inbox } = await world()
+    expect(inbox.shown().map(chat => chat.title)).toEqual(['Anna', 'Launch crew', 'Glasses news', 'Sam'])
+  })
+
+  it('is only the picked chats once one is picked', async () => {
+    const { inbox } = await world()
+    await setPicked(inbox, 'sam', true)
+    expect(inbox.shown().map(chat => chat.title)).toEqual(['Sam'])
+  })
+
+  it('is every chat again when the last pick is taken off', async () => {
+    const { inbox } = await world()
+    await setPicked(inbox, 'sam', true)
+    await setPicked(inbox, 'sam', false)
+    expect(inbox.shown().map(chat => chat.title)).toEqual(['Anna', 'Launch crew', 'Glasses news', 'Sam'])
+  })
+
+  it('is nothing when every pick names a chat the account no longer has, so no other chat comes on unasked', async () => {
+    const { inbox } = await world()
+    await inbox.pick(['left-long-ago'])
+    expect(inbox.shown()).toEqual([])
+  })
+})
+
+describe('why the glasses have no chat to show', () => {
+  it('is that the chats are still loading, before Telegram answered', () => {
+    const inbox = new Inbox(
+      new Lifetime(),
+      demoMessenger(() => 1_700_000_000_000),
+      createStore([memoryPlace()]),
+    )
+    expect(inbox.empty).toBe('loading')
+  })
+
+  it('is that the account has no chat yet', async () => {
+    const messenger = demoMessenger(() => 1_700_000_000_000)
+    const inbox = new Inbox(new Lifetime(), { ...messenger, chats: async () => [] }, createStore([memoryPlace()]))
+    await inbox.start()
+    expect(inbox.empty).toBe('none')
+  })
+
+  it('is that none of the picked chats is in the account any more', async () => {
+    const { inbox } = await world()
+    await inbox.pick(['left-long-ago'])
+    expect(inbox.empty).toBe('unpicked')
+  })
+})
+
 describe('picking chats on the phone', () => {
   it('lists every chat of the account, none picked before the user chooses', async () => {
     const { inbox } = await world()

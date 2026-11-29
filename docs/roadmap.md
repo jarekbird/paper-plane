@@ -20,8 +20,8 @@ bot or a server the user hosts. Paper Plane stands out by:
 | #   | Feature                                                                                                    | State                    |
 | --- | ---------------------------------------------------------------------------------------------------------- | ------------------------ |
 | 1   | Sign in on the phone: number, code, two-step password; stays signed in; sign out                           | built; tried on Telegram         |
-| 2   | Pick what reaches the glasses: single chats, or a whole Telegram folder                                    | built, on samples        |
-| 3   | Home: picked chats, unread first, mentions marked, live as messages arrive                                 | built, on samples        |
+| 2   | Every chat on the glasses, or pick what reaches them: single chats, or a whole Telegram folder             | built, on samples        |
+| 3   | Home: the chats shown, unread first, mentions marked, live as messages arrive                              | built, on samples        |
 | 4   | Read: newest message first, names in groups, attachments named, marked read when shown                     | built; read on Telegram |
 | 5   | Reply by voice: hold, speak, see it, tap sends; say it again to replace; double tap drops                  | built; sent on Telegram  |
 | 6   | Say it short: "tell her yes and ask where" becomes a full message to check and send                        | built; 93 of 102 on the real model |

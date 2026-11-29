@@ -34,8 +34,8 @@ export interface App {
 }
 
 const NOTES = {
-  sample: 'These are sample chats. Pick the ones you want on your glasses.',
-  telegram: 'Pick the chats you want on your glasses.',
+  sample: 'These are sample chats. Tick the ones you want on your glasses. With none ticked, the glasses show them all.',
+  telegram: 'Tick the chats you want on your glasses. With none ticked, the glasses show every chat.',
   connecting: 'Connecting to Telegram…',
   offline: UNREACHABLE,
 }

@@ -29,7 +29,7 @@ stove, in a meeting, on a bike.
 
 **How it works.**
 
-- On the phone you pick the chats that may reach your glasses. Nothing else does.
+- The glasses show your chats. Tick some on the phone, or a whole Telegram folder, and only those reach them.
 - The glasses show those chats with what is new. A tap opens one, newest message first.
 - To answer, hold the touchpad and speak. Your words appear on the glasses; one tap sends them, and "Sent. Tap to
   undo" stays for five seconds.
@@ -77,9 +77,9 @@ The same script works for both: each shot names what the glasses show.
 Before filming:
 
 1. Accept the tester invitation in the Even app and install the beta.
-2. On the phone page, pick four chats: two people, one group, one channel. The script calls the two people Anna
-   and Sam, as the sample account does (there, tick Sam: he is not picked at the start); a chat can be opened or
-   written to by name only when it is picked.
+2. On the phone page, pick four chats: two people, one group, one channel, so the list is short on camera. The
+   script calls the two people Anna and Sam, as the sample account does (there, tick Sam: he is not picked at the
+   start). Once any chat is picked, a chat can be opened or written to by name only when it is picked.
 3. Have someone ready to send a message on cue (or a second account of your own).
 4. Charge the glasses; film in a room dim enough for the display to show on camera.
 5. For simulator shots: `npm run dev`, then `npx evenhub-simulator http://127.0.0.1:5183`, and record the screen.

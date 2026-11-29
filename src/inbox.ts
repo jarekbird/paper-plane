@@ -14,6 +14,7 @@ export class Inbox {
   #loading: Promise<void> | null = null
   #again = false
   #problem: string | null = null
+  #loaded = false
 
   constructor(life: Lifetime, messenger: Messenger, store: Store, owner = 'sample') {
     this.#life = life
@@ -31,6 +32,11 @@ export class Inbox {
     return this.#problem
   }
 
+  get empty(): 'loading' | 'none' | 'unpicked' {
+    if (!this.#loaded) return 'loading'
+    return this.#chats.length ? 'unpicked' : 'none'
+  }
+
   all(): readonly Chat[] {
     return this.#chats
   }
@@ -43,6 +49,11 @@ export class Inbox {
     const picks = this.picks()
     const picked = this.#chats.filter(chat => picks.includes(chat.id) || chat.folders.some(folder => picks.includes(folderPick(folder))))
     return [...picked.filter(hasNew), ...picked.filter(chat => !hasNew(chat))]
+  }
+
+  shown(): Chat[] {
+    if (this.picks().length) return this.picked()
+    return [...this.#chats.filter(hasNew), ...this.#chats.filter(chat => !hasNew(chat))]
   }
 
   folders(): { folder: Folder; chats: number }[] {
@@ -94,6 +105,7 @@ export class Inbox {
       this.#chats = chats
       this.#folders = folders
       this.#problem = null
+      this.#loaded = true
     } catch (error) {
       if (error instanceof LifetimeEnded) return
       this.#problem = troubleWords(error, 'Telegram is not answering')
