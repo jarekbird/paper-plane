@@ -9,7 +9,7 @@ Dubai), on DoraHacks, as `jarekbird`. The terms are in `docs/hackathon.md`.
 | --- | --- | --- |
 | Public repository | <https://github.com/jarekbird/paper-plane> | there |
 | README with setup, and what existed before 23 November | `README.md` | there; last pass before filing |
-| Demo video, up to 3 minutes; DoraHacks takes it as a link | <https://youtu.be/TAC96TI0Hew>: 86 seconds, unlisted; how it was made is below | there |
+| Demo video, up to 3 minutes; DoraHacks takes it as a link | <https://youtu.be/hnOD5QOYs-o>: 95 seconds, unlisted; how it was made is below | there |
 | Short description: the problem, who it is for, how it works, the track | below | draft |
 | Packed `.ehpk` (optional) | `npm run pack`; the beta on the Even Hub | 0.3.8 is on beta |
 | Up to five feature requests for the APIs used (optional) | below | draft |
@@ -43,6 +43,10 @@ stove, in a meeting, on a bike.
 
 **What is different.**
 
+- It is voice first, because it is built on Earshot, the author's opinionated open-source framework for G2 apps. The
+  app declares what it can do as actions, and the touchpad, Even's menu and your voice all run those same actions.
+  So one hold and one sentence reach any chat and any action from any screen, with no menus to walk: a navigator
+  picks the action and its target, and an action that matters asks first.
 - It is a real Telegram client, signed in as you, running on your phone. No bot, and no server to host: install,
   sign in, done.
 - No AI model reads your messages unless you turn that on. AI turns what *you say* into a message; to open a chat
@@ -73,30 +77,36 @@ chat (41 of 44 holds as meant), and Chat summaries (9 of 11 requests by topic). 
 Google Calendar, Chat summaries and quick replies. Google's sign-in is in testing mode: only listed test accounts
 can connect.
 
-## Video: 86 seconds
+## Video: 95 seconds
 
-<https://youtu.be/TAC96TI0Hew>, unlisted on the author's YouTube channel. It has no sound.
+<https://youtu.be/hnOD5QOYs-o>, unlisted on the author's YouTube channel. Its only sound is music.
 
-How it was made, on 29 November: the code of version 0.3.8 in Even's simulator, on the built-in sample chats, with the deployed
-relay and the real models. Each hold was spoken by a speech synthesizer (Piper) into the simulator's microphone, so
-speech-to-text and the navigator answered it, and the picture is the simulator's glasses display, taken as the app
-ran. It is not a person's voice, not the glasses' microphone and not a Telegram or Google account: the meeting goes
-to the sample calendar. The simulator ran in a time zone where it was morning, so that the sample day reads "next 11
-AM Design review" and "Today". The line under the display and the mark beside it (tap, swipe, hold and the words
-said) were added afterwards; the closing title says how it was recorded.
+How it was made, on 29 November: the code of version 0.3.8 in Even's simulator, on the built-in sample chats, with
+the deployed relay and the real models. Each hold was spoken by a speech synthesizer (Piper) into the simulator's
+microphone, so speech-to-text and the navigator answered it, and the picture is the simulator's glasses display,
+taken as the app ran. It is not a person's voice, not the glasses' microphone and not a Telegram or Google account:
+the meeting goes to the sample calendar. The simulator ran in a time zone where it was morning, so that the sample
+day reads "next 11 AM Design review" and "Today".
+
+Added afterwards: the opening and closing titles, which name Earshot; under the display a line of words with a tag,
+EARSHOT for what the framework does and PAPER PLANE for what this app does; a mark beside it for each tap, swipe,
+menu choice and hold, with the words said; and the music. The closing title says how it was recorded and credits
+the music: "Deliberate Thought" by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution
+4.0.
 
 What it shows, in order:
 
 1. The list of chats under the next meeting, and one tap to read Anna.
 2. A hold, "Can we make it one instead": the reply to check, with "Calendar: Today 1 to 2 PM, Anna", though her
    message said 12:30. "Send and add" from the menu: "Sent and added. Tap to undo".
-3. "Open launch crew" by voice, from Anna's chat.
-4. A short answer: tap, swipe to "Let me check", tap.
-5. "Tell them yes and ask who is presenting", written out, then sent by a tap.
-6. "Like that": "Like: the top message from someone else? Tap to confirm", then a tap.
-7. "Running a few minutes late", then "Keep for later" from the menu: "Kept as a draft".
-8. "Open glasses news": the channel's post and the sponsored message.
-9. "Message Anna I am on my way" from the channel, a tap to send, then "Go home".
+3. From chat to chat by voice: "Open launch crew", "Go to Anna", "Open glasses news", where the channel's post is
+   followed by the sponsored message.
+4. "Message Anna I am on my way" from the channel: the reply to check, and a tap to send.
+5. "Like that": "Like: the top message from someone else? Tap to confirm", then a tap.
+6. "Go home" by voice, then a swipe and a tap to open Launch crew by touch.
+7. A short answer: tap, swipe to "Let me check", tap.
+8. "Tell them yes and ask who is presenting", written out, then sent by a tap.
+9. "Running a few minutes late", then "Keep for later" from the menu: "Kept as a draft".
 10. "Cannot reach Telegram" on a reply (`#trouble=unreachable`), then "Not sent. Tap to try again", and a tap that
     sends it once Telegram is back.
 
