@@ -18,6 +18,7 @@ export interface MessageLike {
   sender: { displayName: string }
   media: { type: string } | null
   forward: object | null
+  ttlPeriod?: number | null
   reactions: { reactions: readonly { emoji: unknown; order: number | null }[] } | null
 }
 
@@ -69,6 +70,7 @@ export function toMessage(message: MessageLike): Message {
     at: message.date.getTime(),
     mine: message.isOutgoing || (message.chat.isSelf === true && message.forward === null),
     liked: message.reactions?.reactions.some(reaction => reaction.emoji === LIKE && reaction.order !== null) ?? false,
+    ...(message.ttlPeriod ? { fleeting: true as const } : {}),
   }
 }
 

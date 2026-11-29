@@ -32,6 +32,7 @@ import type { Calendar, Chat, Meeting, Message, Messenger, Sponsored, Writer } f
 import { addressed, commandOf, findNamed, sameWords } from '../names.ts'
 import type { Phrases } from '../phrases.ts'
 import { quickReplies } from '../replies.ts'
+import type { ChatSummaries } from '../summaries.ts'
 import { troubleWords } from '../trouble.ts'
 import { spanWords, whenIn, whenWords } from '../when.ts'
 
@@ -49,6 +50,7 @@ export interface GlassesParts {
   writer?: Writer
   diary?: () => Diary | null
   onDiary?: (told: () => void) => () => void
+  topics?: ChatSummaries
   now?: () => number
 }
 
@@ -72,6 +74,11 @@ const SURE = 0.6
 const REPLY = 'Reply'
 const REPLY_LEAD = /^\s*(?:reply|answer|say)\s+/i
 const NAMES_A_CHAT = /^\W*(?:message|text|open)\b/i
+const TOPICS = 200
+const NO_TOPIC =
+  /[^\p{L}\p{N}]+|\b(?:open|message|text|tell|show|go to|the|a|an|my|me|up|one|some|someone|somebody|chat|chats|conversation|with|to|please)\b/giu
+const BY_TOPIC = 'Choosing one chat by what it is about'
+const NONE_OF_THESE = { id: 'none', say: 'None of these', role: 'none' as const }
 // Tried on typesafe/jev-1.14 on 2026-11-25 (docs/proof/voice/live.md): with this wording the navigator took a dictated reply for a command far less often.
 const A_MESSAGE =
   'A message to send to the person in the chat on screen. Choose this when the words are something one would write to a person, or are more than one short command'
@@ -84,6 +91,7 @@ const WORDS = {
   tapToRetry: 'Tap to try again',
   whichChat: 'Which chat?',
   noSuchChat: 'No chat by that name',
+  finding: 'Finding the chat…',
   notOnGlasses: 'That chat is not on your glasses',
   nothingUnread: 'Nothing is unread',
   listedChats: 'the chats on the list',
@@ -486,6 +494,7 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
       pending = false
       messages = loaded
       failed = false
+      parts.topics?.see(id, loaded)
       const newest = loaded.findLast(message => !message.mine)
       if (newest) heardIn.set(id, newest)
       else heardIn.delete(id)
@@ -745,9 +754,14 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
   const named = () => {
     const heard = said
     said = null
-    if (!heard) return { matches: [], rest: '', elsewhere: false }
+    if (!heard) return { matches: [], rest: '', elsewhere: false, words: '' }
     const found = addressed(heard.words, inbox.shown())
-    return { matches: found.matches, rest: found.rest, elsewhere: found.matches.length === 0 && elsewhere(heard.words) }
+    return {
+      matches: found.matches,
+      rest: found.rest,
+      elsewhere: found.matches.length === 0 && elsewhere(heard.words),
+      words: heard.words,
+    }
   }
 
   const pick = (among: readonly Chat[]) => {
@@ -768,16 +782,45 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
     router.open(picker)
   }
 
+  const byTopic = (words: string): boolean => {
+    const finder = hearing?.model
+    const topics = parts.topics
+    const chats = inbox.shown().slice(0, TOPICS)
+    if (!topics?.on || !finder || !chats.length || words.replace(NO_TOPIC, '').trim() === '') return false
+    const from = router.current
+    const options = chats.map((chat, at) => {
+      const about = topics.about(chat.id)
+      return { id: `chat${at}`, say: `${open.say}: ${chat.title}`, ...(about ? { context: `About: ${about}` } : {}) }
+    })
+    const find = async () => {
+      let chances: Record<string, number> = {}
+      try {
+        chances = await life.guard(finder.choose({ words, screen: BY_TOPIC, options: [NONE_OF_THESE, ...options] }, life))
+      } catch (error) {
+        if (error instanceof LifetimeEnded) return
+      }
+      if (router.current !== from) return
+      const [best] = options
+        .map((option, at) => ({ chat: chats[at], chance: chances[option.id] ?? 0 }))
+        .sort((one, other) => other.chance - one.chance)
+      if (best.chance >= SURE && inbox.shown().some(chat => chat.id === best.chat.id)) router.jump(chatScreen(best.chat.id))
+      else pick([])
+    }
+    shell.notice(WORDS.finding)
+    void find()
+    return true
+  }
+
   const open: Action = action<Chat>({
     id: 'open',
     say: 'Open chat',
     hint: 'Shows the newest messages of one chat, which the user may name',
     targets: () => chatTargets(inbox.shown()),
     choose: () => {
-      const { matches, elsewhere } = named()
+      const { matches, elsewhere, words } = named()
       if (elsewhere) shell.notice(WORDS.notOnGlasses)
       else if (matches.length === 1) router.jump(chatScreen(matches[0].id))
-      else pick(matches)
+      else if (matches.length || !byTopic(words)) pick(matches)
     },
     run: chat => router.open(chatScreen(chat.id)),
   })
@@ -788,8 +831,9 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
     hint: 'Starts a message to a chat the user names, with the words that follow the name',
     targets: () => chatTargets(inbox.shown()),
     choose: () => {
-      const { matches, rest, elsewhere } = named()
+      const { matches, rest, elsewhere, words } = named()
       if (elsewhere) shell.notice(WORDS.notOnGlasses)
+      else if (!matches.length && byTopic(words)) return
       else if (matches.length !== 1) pick(matches)
       else if (showable(rest) && matches[0].kind !== 'channel')
         router.jump(chatScreen(matches[0].id), draftScreen(matches[0].id, rest, true))

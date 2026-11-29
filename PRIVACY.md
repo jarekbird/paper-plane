@@ -16,7 +16,7 @@ typed on the phone and go to Telegram only.
 
 The sound of that hold goes to Paper Plane's relay. AI models at OpenRouter turn it into words, and the words into
 an action or a written-out message. Nothing else goes with it: no message, no chat name and no person's name from
-Telegram.
+Telegram, unless you turn on Chat summaries.
 
 - The relay is a small Cloudflare Worker (`worker/` in this repository). It adds the key that pays for the models
   and passes the request on to [OpenRouter](https://openrouter.ai), which runs them: speech-to-text
@@ -24,7 +24,26 @@ Telegram.
   "tell her yes and ask where" (`mistralai/mistral-nemo`). What those providers keep is in their own terms.
 - With the words, the navigator is sent the names of the app's own actions ("Go back", "Send") and of the screen
   ("One chat"). A chat you name is matched on the phone and is not part of that list.
-- No model reads your chats. AI works on what you say, never on what Telegram holds.
+- No model reads your chats unless you turn on Chat summaries, below. Without it, AI works on what you say, never on
+  what Telegram holds.
+
+## Chat summaries
+
+Off until you turn it on. While it is on, the new messages of the chats on your glasses go to Paper Plane's relay,
+and an AI model at OpenRouter keeps a summary of each chat, of up to 1,000 characters. When you ask for a chat that
+the phone cannot find by its name, the names of those chats and their summaries go with your words, so that the
+model can pick the one you mean. No model writes or sends a message from what it read.
+
+- You turn it on and off on the phone page, under "Chat summaries". It is there so that you can ask for a chat by
+  what it is about: "open the chat about the trip".
+- What is summarised: the newest message of each chat on your glasses as it arrives, and the messages of a chat
+  when you open it, with the names of who wrote them. The summariser is `mistralai/mistral-nemo`; the model that
+  picks the chat is the navigator. Both are reached through the relay, which keeps nothing.
+- A message that Telegram is set to delete by itself is never summarised. A summary is not rewritten when a
+  message is later edited or deleted by hand: turn Chat summaries off and on again to start afresh.
+- A chat that is no longer on your glasses loses its summary.
+- Telegram's API terms restrict the use of Telegram data with AI. Whether to turn this on for your own chats is
+  your choice; the people you chat with are not asked.
 
 ## To Google
 
@@ -43,7 +62,8 @@ passes through Paper Plane's relay when you connect and when it is renewed.
 ## Kept on this phone
 
 Your Telegram sign-in, the chats you picked, your quick replies and, if you connect it, your Google sign-in.
-Signing out or disconnecting removes a sign-in.
+Signing out or disconnecting removes a sign-in. While Chat summaries is on, a summary of each chat on your glasses
+is kept here too. Turning it off deletes them all, and signing out deletes that account’s.
 
 They are kept in the Even Realities app's storage for this app, and in the web view's own storage as a second copy.
 

@@ -19,8 +19,12 @@ which rule has which check. A rule with no check yet says so there.
 - **G3** Same framework as the other apps: "I want to have the same implementation rules and checks that T3 Glasses
   and G2 Messaging applications have." This file, the skills and the checks are it.
 - **G4** Built on Earshot. A need every voice app has goes into Earshot, by its own process; this repo never patches it.
-- **G5** AI works on the user's words only ("Your words only"): what the user says may be turned into a message.
-  Nothing read from Telegram is given to a model (Telegram API terms, 1.5).
+- **G5** AI works on the user's words ("Your words only"): what the user says may be turned into a message.
+  Nothing read from Telegram is given to a model (Telegram API terms, 1.5), with one exception that the user turns
+  on: Chat summaries, off by default, as t3-g2's Thread summaries (Jarek, 2026-11-28: "We would modify these rules
+  and follow T3Glasses patterns here"). While it is on, a model summarises the new messages of the chats on the
+  glasses, and picks a chat from their names and summaries when the user asks for one the phone cannot find by
+  name. No model ever writes or sends a message from what it read.
 - **G6** Channels are in, each post list followed by Telegram's sponsored message, as its API terms (3.3) require.
 
 ## Security rules
@@ -28,9 +32,12 @@ which rule has which check. A rule with no check yet says so there.
 - **S1** Telegram talks to the phone only: the session, chats and messages go between `src/telegram` and Telegram's
   servers, never through a server of ours. Two things leave for the Worker when the user speaks, and nothing else:
   the sound of a hold and the words heard in it. No message text and no name of a chat or a person read from
-  Telegram goes to the Worker or to a model; a chat said by name is matched on the phone. A Google sign-in passes
-  through the Worker when it is made and when it is renewed (S7); the calendar itself goes only between
-  `src/google` and Google.
+  Telegram goes to the Worker or to a model; a chat said by name is matched on the phone. Only while the user has
+  Chat summaries on (G5), two more things leave for the Worker: the new messages of the chats on the glasses, to be
+  summarised, and those chats' names and summaries with the words of a request for a chat that the phone could not
+  find by name. The summaries are kept on the phone only, and go when it is turned off or the account signs out. A
+  Google sign-in passes through the Worker when it is made and when it is renewed (S7); the calendar itself goes
+  only between `src/google` and Google.
 - **S2** The network whitelist in `app.json` is exactly Telegram's web sockets, the Worker and Google's APIs. The
   bundle names no other address it can connect to. What the Telegram library only reads or prints is listed, each
   with its reason, in `scripts/store-check.mjs`.

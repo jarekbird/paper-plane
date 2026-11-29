@@ -46,12 +46,25 @@ flowchart TB
   google -- "calendar" --> gapi
   google -- "sign-in, picked up once (S7)" --> worker
   voice -- "the sound of a hold and the words heard in it, nothing read from Telegram (S1, G5)" --> worker
+  voice -. "only with Chat summaries on: new messages of the chats on the glasses, and their names and summaries with a request (G5)" .-> worker
   worker --> openrouter
   worker -- "sign-in" --> gapi
 ```
 
 Two things leave the phone for the Worker, and nothing else (S1). The OpenRouter key and Google's client secret
 live only on the Worker (S3), which stores nothing but a Google sign-in on its way to the phone (S7).
+
+Chat summaries are the one exception, and the user's to turn on (G5): off by default, and built as t3-g2's Thread
+summaries. `ChatSummaries` (`src/summaries.ts`, one per account, owned by its session in `src/app.ts`) keeps, only
+while they are on, a summary of up to 1,000 characters for each chat on the glasses. It is given a chat's newest
+message when the list changes and a chat's messages when the glasses open it, folds what is new into the summary so
+far with one call of `Summarizer` (`src/voice/summary.ts`, through the relay), one chat at a time and a chat at
+most once a minute, and keeps the result in the app's store. A message that Telegram will delete by itself is
+left out (`Message.fleeting`; Telegram API terms, 1.4), and a chat that is no longer on the glasses loses its
+summary. Turning them off deletes them; signing out deletes that account's. The summaries serve one thing: when the user says "open" or "message" and the phone finds no chat
+by name, the glasses ask the navigator's model one more question, with the words, each shown chat's name and its
+summary, and open the chat it is sure of, or else show the list to choose from. The measured voice flow is
+otherwise untouched: with summaries off, and whenever a chat is said by name, no model hears of a chat.
 
 Trouble is part of the interfaces, not of a screen: a call of `Messenger` fails with `TroubleError` when Telegram
 cannot be reached (the service gives up on a call after fifteen seconds, and asks nothing once the connection has
@@ -119,6 +132,8 @@ flowchart LR
   src_phrases_ts["src/phrases.ts"]
   src_replies_ts["src/replies.ts"]
   src_store_ts["src/store.ts"]
+  src_summaries_ts["src/summaries.ts"]
+  src_summary_contract_ts["src/summary.contract.ts"]
   src_telegram["src/telegram"]
   src_trouble_ts["src/trouble.ts"]
   src_turns_ts["src/turns.ts"]
@@ -135,6 +150,7 @@ flowchart LR
   src_app_ts --> src_messenger_ts
   src_app_ts --> src_phone
   src_app_ts --> src_phrases_ts
+  src_app_ts --> src_summaries_ts
   src_app_ts --> src_trouble_ts
   src_calendar_account_contract_ts --> src_messenger_ts
   src_calendar_contract_ts --> src_messenger_ts
@@ -149,6 +165,7 @@ flowchart LR
   src_glasses --> src_names_ts
   src_glasses --> src_phrases_ts
   src_glasses --> src_replies_ts
+  src_glasses --> src_summaries_ts
   src_glasses --> src_trouble_ts
   src_glasses --> src_when_ts
   src_google --> earshot
@@ -173,8 +190,12 @@ flowchart LR
   src_phone --> src_inbox_ts
   src_phone --> src_messenger_ts
   src_phone --> src_phrases_ts
+  src_phone --> src_summaries_ts
   src_phrases_ts --> earshot
   src_store_ts --> earshot
+  src_summaries_ts --> earshot
+  src_summaries_ts --> src_messenger_ts
+  src_summary_contract_ts --> src_messenger_ts
   src_telegram --> _mtcute
   src_telegram --> earshot
   src_telegram --> src_messenger_ts

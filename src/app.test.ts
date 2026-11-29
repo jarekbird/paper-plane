@@ -7,7 +7,8 @@ import { DEMO_PAIR_CODE, demoCalendarAccount } from './demo/calendar-account.ts'
 import { demoCalendar } from './demo/calendar.ts'
 import { DEMO_PICKS, demoMessenger } from './demo/messenger.ts'
 import { display } from './glasses/display.ts'
-import type { Account, Who } from './messenger.ts'
+import type { Account, Summarizer, Who } from './messenger.ts'
+import { SUMMARIES_ON_KEY, summariesKey } from './summaries.ts'
 
 const settle = (ms = 500) => vi.advanceTimersByTimeAsync(ms)
 const SAMPLE_HOME = ['Sample chats', '> Anna (2)', '@ Launch crew (1)', 'Glasses news']
@@ -22,6 +23,7 @@ interface Options {
   store?: Store
   who?: Who
   wrap?: (account: Account) => Account
+  summarize?: Summarizer['summarize']
 }
 
 async function world(options: Options = {}) {
@@ -48,6 +50,7 @@ async function world(options: Options = {}) {
     sample: { messenger: sample, picks: DEMO_PICKS },
     ...(options.telegram === false ? {} : { telegram: { account: options.wrap ? options.wrap(account) : account, messenger: own } }),
     ...(calendar ? { calendar } : {}),
+    ...(options.summarize ? { summarizer: { summarize: options.summarize } } : {}),
     phone: (_, parts) => void phones.push(parts.note),
   })
   await settle()
@@ -386,5 +389,73 @@ describe('the calendar', () => {
     await connectGoogle(made.app)
     expect(made.app.scope()).toBe('telegram')
     expect(made.fake.lines().slice(1)).toEqual(['> Anna (2)'])
+  })
+})
+
+describe('chat summaries', () => {
+  const told = () => vi.fn<Summarizer['summarize']>(async (about, more) => `${about} ${more}`.trim())
+
+  it('A8: are not there at all in a build that cannot summarise', async () => {
+    const { app } = await world()
+    expect(app.summaries()).toBeNull()
+  })
+
+  it('G5: are off after sign-in until the user turns them on: no chat is given to the summariser', async () => {
+    const summarize = told()
+    const { app, signIn } = await world({ summarize })
+    await signIn()
+    expect(app.summaries()!.on).toBe(false)
+    expect(summarize).not.toHaveBeenCalled()
+  })
+
+  it('once on, give the newest message of each chat on the glasses to the summariser, and of no chat that is not on them', async () => {
+    const summarize = told()
+    const { app, signIn } = await world({ summarize })
+    await signIn()
+    await app.inbox()!.pick(['anna', 'sam'])
+    await app.summaries()!.turn(true)
+    await settle()
+    expect(summarize.mock.calls.map(call => call[1].split(':')[0]).sort()).toEqual(['Anna', 'Sam'])
+    expect(app.summaries()!.about('anna')).toContain('Anna:')
+    expect(app.summaries()!.about('launch')).toBe('')
+  })
+
+  it('summarise a new message when it arrives', async () => {
+    const summarize = told()
+    const { app, signIn, own } = await world({ summarize })
+    await signIn()
+    await app.inbox()!.pick(['sam'])
+    await app.summaries()!.turn(true)
+    await settle()
+    own.arrive('sam', 'Sam', 'The kayak is on the roof')
+    await settle(61_000)
+    expect(summarize).toHaveBeenLastCalledWith(expect.any(String), 'Sam: The kayak is on the roof', expect.anything())
+  })
+
+  it('S1: delete an account’s summaries from the phone when it signs out, and keep the setting', async () => {
+    const summarize = told()
+    const { app, signIn, store } = await world({ summarize })
+    await signIn()
+    await app.summaries()!.turn(true)
+    await settle()
+    const key = summariesKey(`telegram:${DEMO_WHO.id}`)
+    expect(await store.get(key)).not.toBeNull()
+    await app.signIn!.signOut()
+    await settle()
+    expect(app.scope()).toBe('sample')
+    expect(await store.get(key)).toBeNull()
+    expect(await store.get(SUMMARIES_ON_KEY)).toBe('on')
+  })
+
+  it('S1: delete them too when the sign-in is ended from another device', async () => {
+    const summarize = told()
+    const { app, signIn, store, account } = await world({ summarize })
+    await signIn()
+    await app.summaries()!.turn(true)
+    await settle()
+    account.endElsewhere()
+    await settle()
+    expect(app.scope()).toBe('sample')
+    expect(await store.get(summariesKey(`telegram:${DEMO_WHO.id}`))).toBeNull()
   })
 })
