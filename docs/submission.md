@@ -37,16 +37,17 @@ stove, in a meeting, on a bike.
 - No time to speak? Tap for Yes, No, or one of your own phrases.
 - Your next meeting is the top line of the list. When someone writes "I can do 12:30", your reply can also put
   that meeting on your Google Calendar: you see both before anything goes, and one undo takes back both.
-- Everything else works by voice from any screen: "open launch crew", "message Sam the demo moved", "mark all
-  read", "like that", "keep for later".
+- Everything else works by voice too. From any screen: "open launch crew", "message Sam the demo moved", "mark all
+  read". In a chat: "like that". On a reply: "keep for later".
 - Channels are there too, each followed by Telegram's sponsored message, as Telegram's terms ask.
 
 **What is different.**
 
 - It is voice first, because it is built on Earshot, the author's opinionated open-source framework for G2 apps. The
   app declares what it can do as actions, and the touchpad, Even's menu and your voice all run those same actions.
-  So one hold and one sentence reach any chat and any action from any screen, with no menus to walk: a navigator
-  picks the action and its target, and an action that matters asks first.
+  So one hold and one sentence open any chat on your glasses, or start a message to it, from any screen, with no
+  menus to walk, and run whatever the screen in front of you can do: a navigator picks the action and its target,
+  and an action that matters asks first.
 - It is a real Telegram client, signed in as you, running on your phone. No bot, and no server to host: install,
   sign in, done.
 - No AI model reads your messages unless you turn that on. AI turns what *you say* into a message; to open a chat
