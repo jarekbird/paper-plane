@@ -7,7 +7,7 @@ Built for the **Heads Up** hackathon (Even Realities × TVM Ventures × Daos Hub
 Tracks: **Messaging & News** (Telegram) and **AI Assistants & Work** (Google Calendar, and OpenRouter to turn what
 you say into an action or a message), in one flow.
 
-**Demo video, 95 seconds:** <https://youtu.be/hnOD5QOYs-o>. It is the app in Even's simulator on its sample chats; each spoken command
+**Demo video, 2 minutes 14 seconds:** <https://youtu.be/b1dQbggghuA>. It is the app in Even's simulator on its sample chats; each spoken command
 is synthesized speech, heard by the app's real speech-to-text and navigator. It marks which parts come from
 [Earshot](https://github.com/jarekbird/earshot), the voice-first framework the app is built on.
 

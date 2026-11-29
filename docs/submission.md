@@ -9,7 +9,7 @@ Dubai), on DoraHacks, as `jarekbird`. The terms are in `docs/hackathon.md`.
 | --- | --- | --- |
 | Public repository | <https://github.com/jarekbird/paper-plane> | there |
 | README with setup, and what existed before 23 November | `README.md` | there; last pass before filing |
-| Demo video, up to 3 minutes; DoraHacks takes it as a link | <https://youtu.be/hnOD5QOYs-o>: 95 seconds, unlisted; how it was made is below | there |
+| Demo video, up to 3 minutes; DoraHacks takes it as a link | <https://youtu.be/b1dQbggghuA>: 2 minutes 14 seconds, unlisted; how it was made is below | there |
 | Short description: the problem, who it is for, how it works, the track | below | draft |
 | Packed `.ehpk` (optional) | `npm run pack`; the beta on the Even Hub | 0.3.8 is on beta |
 | Up to five feature requests for the APIs used (optional) | below | draft |
@@ -78,9 +78,9 @@ chat (41 of 44 holds as meant), and Chat summaries (9 of 11 requests by topic). 
 Google Calendar, Chat summaries and quick replies. Google's sign-in is in testing mode: only listed test accounts
 can connect.
 
-## Video: 95 seconds
+## Video: 2 minutes 14 seconds
 
-<https://youtu.be/hnOD5QOYs-o>, unlisted on the author's YouTube channel. Its only sound is music.
+<https://youtu.be/b1dQbggghuA>, unlisted on the author's YouTube channel. Its only sound is music.
 
 How it was made, on 29 November: the code of version 0.3.8 in Even's simulator, on the built-in sample chats, with
 the deployed relay and the real models. Each hold was spoken by a speech synthesizer (Piper) into the simulator's
@@ -112,7 +112,8 @@ What it shows, in order:
     sends it once Telegram is back.
 
 It runs at the app's speed, with two cuts, both in the last part: the wait until the staged trouble starts, and the
-wait until it ends.
+wait until it ends. Between one action and the next the script that drove the simulator waited a few seconds, so
+that each screen can be read; the picture was not slowed down.
 
 Not in it: real glasses, signing in, Chat summaries and Google sign-in.
 
