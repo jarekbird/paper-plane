@@ -93,8 +93,9 @@ As filed, 29 November. The beta on the Even Hub is 0.3.9.
   key from Google renewed through the relay without a word to the user. The app is in Google's testing
   mode, so only the test accounts listed in its Google Cloud project can connect. Not tried: opening Google's
   sign-in from inside the Even app on a phone.
-- **Not proven yet:** Google Calendar from the Even app on a phone (only test accounts can connect), Chat summaries
-  on real chats, and a request by topic spoken rather than typed.
+- **Not proven yet:** Google Calendar from the Even app on a phone (only test accounts can connect), drafted replies
+  and quick replies on the glasses, and asking for a chat by what it is about on real chats, or spoken rather than
+  typed.
 - **Next:** the list in [docs/roadmap.md](docs/roadmap.md).
 
 ## Run it
