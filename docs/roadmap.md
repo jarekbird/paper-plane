@@ -20,14 +20,14 @@ bot or a server the user hosts. Paper Plane stands out by:
 
 | #   | Feature                                                                                                    | State                    |
 | --- | ---------------------------------------------------------------------------------------------------------- | ------------------------ |
-| 1   | Sign in on the phone: number, code, two-step password; stays signed in; sign out                           | built; tried on Telegram         |
+| 1   | Sign in on the phone: number, code, two-step password; stays signed in; sign out                           | built; on the glasses' phone with Telegram |
 | 2   | Every chat on the glasses, or pick what reaches them: single chats, or a whole Telegram folder             | built, on samples        |
 | 3   | Home: the chats shown, unread first, mentions marked, live as messages arrive                              | built, on samples        |
-| 4   | Read: newest message first, names in groups, attachments named, marked read when shown                     | built; read on Telegram |
-| 5   | Reply by voice: hold, speak, see it, tap sends; say it again to replace; double tap drops                  | built; sent on Telegram  |
+| 4   | Read: newest message first, names in groups, attachments named, marked read when shown                     | built; read on the glasses |
+| 5   | Reply by voice: hold, speak, see it, tap sends; say it again to replace; double tap drops                  | built; sent on the glasses |
 | 6   | Say it short: "tell her yes and ask where" becomes a full message to check and send                        | built; 93 of 102 on the real model |
 | 7   | Quick replies: three short answers from fixed rules and the user's own phrases                              | built; sent and undone on Telegram |
-| 8   | Anything by voice, from any screen: open a chat, message someone, mark read, mute, go back                 | built; 48 of 50; by name on Telegram; no mute |
+| 8   | Anything by voice, from any screen: open a chat, message someone, mark read, mute, go back                 | built; 48 of 50; a chat by name on the glasses; no mute |
 | 9   | Undo: "Sent. Tap to undo" for five seconds                                                                 | built; undone on Telegram |
 | 10  | Telegram + Calendar: next meeting on home; a time in a message offers "answer and add to calendar"         | built; run on Google and with Telegram, a test account |
 | 11  | Park it: "Keep for later" makes an unsent reply the chat's Telegram draft; "Save" copies to Saved Messages   | built; both run on Telegram |
