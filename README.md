@@ -61,7 +61,7 @@ As filed, 29 November. The beta on the Even Hub is 0.3.9.
 
 - **On real glasses (28 and 29 November), on the author's Even G2 and phone, with his own Telegram account:**
   signing in on the phone page with his number and the code Telegram sent; reading a chat; a reply by voice (hold,
-  speak, check the words, tap to send); and opening a chat by saying its name; and on 0.3.9, with Chat summaries turned on, the Catch up page with a summary of each chat, and a chat's short answers with drafted replies below them (seen, none sent). Not yet tried on the glasses: Google Calendar, asking for a chat by what it is about, and sending a short answer or a draft.
+  speak, check the words, tap to send); and opening a chat by saying its name; and on 0.3.9, with Chat summaries turned on, the Catch up page with a summary of each chat, and a chat's short answers with drafted replies below them (one answer from that list was sent; whether it was a fixed one or a draft was not noted). Not yet tried on the glasses: Google Calendar, and asking for a chat by what it is about.
 - **Measured on the real models, on the sample chats:** voice commands, dictated replies and requests for a chat, 41 of
   44 holds as meant ([docs/proof/voice/one-call.md](docs/proof/voice/one-call.md)); Chat summaries, 9 of 11
   requests by topic as meant ([docs/proof/chat-summaries/live.md](docs/proof/chat-summaries/live.md)). The words
@@ -93,7 +93,7 @@ As filed, 29 November. The beta on the Even Hub is 0.3.9.
   key from Google renewed through the relay without a word to the user. The app is in Google's testing
   mode, so only the test accounts listed in its Google Cloud project can connect. Not tried: opening Google's
   sign-in from inside the Even app on a phone.
-- **Not proven yet:** Google Calendar from the Even app on a phone (only test accounts can connect), sending a short answer or a drafted reply from the glasses, and asking for a chat by what it is about on real chats, or spoken rather than
+- **Not proven yet:** Google Calendar from the Even app on a phone (only test accounts can connect), and asking for a chat by what it is about on real chats, or spoken rather than
   typed.
 - **Next:** the list in [docs/roadmap.md](docs/roadmap.md).
 
