@@ -54,7 +54,12 @@ leaves the phone, in plain words: [PRIVACY.md](PRIVACY.md), and the same on the 
 
 ### State
 
-As filed, 29 November. The beta on the Even Hub is 0.3.8.
+As filed, 29 November. The beta on the Even Hub is 0.3.9.
+
+- **Built on the last day, in 0.3.9:** the Catch up page and drafted replies, both under Chat summaries. The
+  drafter was tried against the real model on twelve messages: three short replies in about a second, and a
+  message that dictates its own answer can steer it, which is why drafts come after the fixed answers and one that
+  repeats the message is dropped. Neither was run with the switch on in the simulator, or on the glasses.
 
 - **On real glasses (28 and 29 November), on the author's Even G2 and phone, with his own Telegram account:**
   signing in on the phone page with his number and the code Telegram sent; reading a chat; a reply by voice (hold,

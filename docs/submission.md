@@ -12,7 +12,7 @@ Assistants & Work. What follows is what was filed. The terms are in `docs/hackat
 | README with setup, and what existed before 23 November | `README.md` | there |
 | Demo video, up to 3 minutes; DoraHacks takes it as a link | <https://youtu.be/5jNidAwwSrk>: 2 minutes 55 seconds, unlisted; how it was made is below | there |
 | Short description: the problem, who it is for, how it works, the track | below | filed |
-| Packed `.ehpk` (optional) | `npm run pack`; the beta on the Even Hub | 0.3.8 is on beta |
+| Packed `.ehpk` (optional) | `npm run pack`; the beta on the Even Hub | 0.3.9 is on beta |
 | Up to five feature requests for the APIs used (optional) | below | filed, in the description |
 
 ## Description
@@ -27,16 +27,16 @@ send with one tap.
 - _Usefulness on G2._ The moment is a message that arrives while your hands and eyes are busy. The chats you picked
   are one glance away under your next meeting, one tap reads the newest message, and a hold answers it, with the
   phone still in the pocket. Reading, answering by voice and opening a chat by its name were done on the author's
-  own glasses with his own account.
+  own glasses with his own account. With Chat summaries on, "Catch up" shows what is new in each chat in a few
+  lines.
 - _Read and write._ Nothing needs long dictation. A few words become the message ("tell her yes and ask where").
   Short answers are offered to fit what was asked (a question gets Yes, No, Let me check) beside your own phrases,
   in two taps. One sentence does the rest ("message Sam the demo moved", "like that"). With Google Calendar
   connected, when you answer a message that names a time, the meeting is offered beside your reply without your
-  asking. After a reply is sent, "Tap to undo" stays for five seconds. One thing is left out on purpose: no reply
-  is drafted from what others wrote, because no model reads your messages unless you turn that on.
+  asking. After a reply is sent, "Tap to undo" stays for five seconds. And with Chat summaries on, an AI model drafts up to three replies to the message in front of you, which wait below the fixed answers for you to approve with a tap.
 - _Technical execution._ A real Telegram client on the phone, with no server of ours between you and Telegram, and
-  one small Worker for voice and Google sign-in. 894 tests and the checks behind the rules in `CLAUDE.md` run on
-  every change, voice was measured on the real models (below), and 0.3.8 is in beta on the Even Hub.
+  one small Worker for voice and Google sign-in. 933 tests and the checks behind the rules in `CLAUDE.md` run on
+  every change, voice was measured on the real models (below), and 0.3.9 is in beta on the Even Hub.
 - _UX for display and voice._ One thing on screen and a few words. Voice chooses among the same actions as touch
   and the menu on a screen, because Earshot runs one set of actions for all three; sending still takes a tap. The
   exact words show before anything is sent, and trouble is said plainly.
@@ -58,6 +58,9 @@ stove, in a meeting, on a bike.
   undo" stays for five seconds.
 - Say less and it writes more: "tell her yes and ask where" becomes a full message for you to check.
 - No time to speak? Tap for Yes, No, or one of your own phrases.
+- With Chat summaries on, an AI model drafts up to three short replies to the newest message. They wait below the
+  fixed answers, and a tap sends the one you pick.
+- With Chat summaries on, "Catch up" on the list shows each chat's summary: what is new, in a few lines.
 - Your next meeting is the top line of the list. When someone writes "I can do 12:30", your reply can also put
   that meeting on your Google Calendar: you see both before anything goes, and one undo takes back both.
 - Everything else works by voice too. From any screen: "open launch crew", "message Sam the demo moved", "mark all
@@ -74,8 +77,7 @@ stove, in a meeting, on a bike.
 - It is a real Telegram client, signed in as you, running on your phone. No bot, and no server to host: install,
   sign in, done.
 - No AI model reads your messages unless you turn that on. AI turns what *you say* into a message; to open a chat
-  by voice the navigator is given your chats' names, never what is in them. Chat summaries, off by default, let you
-  ask for a chat by what it is about; no model ever writes a message from what it read.
+  by voice the navigator is given your chats' names, never what is in them. Chat summaries, off by default, let you ask for a chat by what it is about, catch up on each chat in a few lines, and pick a reply a model drafted for you; no model ever sends a message.
 - Nothing is sent on a model's word: every message, and every calendar entry, shows its exact text and where it
   goes, and only your tap sends it.
 - Telegram and Google in one flow, with no server in between: the phone asks Google's calendar itself, and the
@@ -98,8 +100,7 @@ Even's simulator on his account (26 November): staying signed in, undo, keeping 
 so when Telegram could not be reached. With a test Google account in the simulator: connecting, the next meeting, a
 meeting added with a reply and taken back with it, and the key renewed an hour later. Measured on the real models
 with the sample chats, with the requests typed, not spoken: voice commands, dictated replies and requests for a
-chat (41 of 44 holds as meant), and Chat summaries (9 of 11 requests by topic). Not yet tried on the glasses:
-Google Calendar, Chat summaries and quick replies. Google's sign-in is in testing mode: only listed test accounts
+chat (41 of 44 holds as meant), and Chat summaries (9 of 11 requests by topic). Not yet tried on the glasses: Google Calendar, Chat summaries and quick replies. Catch up and drafted replies were built on the last day and are in 0.3.9: the drafter was tried against the real model (three short replies in about a second), and neither was run in the simulator or on the glasses. A message that dictates its own answer can steer a draft, so drafts come after the fixed answers, one that repeats the message is dropped, and nothing goes without your tap. The video was made before them and shows neither. Google's sign-in is in testing mode: only listed test accounts
 can connect.
 
 ## Video: 2 minutes 55 seconds
