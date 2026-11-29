@@ -3,6 +3,7 @@ import {
   boxes,
   cleanText,
   fitText,
+  hasGlyph,
   LifetimeEnded,
   LINE_HEIGHT,
   list,
@@ -538,6 +539,7 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
       failed = false
       parts.topics?.see(id, loaded)
       const newest = loaded.findLast(message => !message.mine)
+      if (newest && loaded.at(-1) === newest) parts.topics?.suggest(id, newest)
       if (newest) heardIn.set(id, newest)
       else heardIn.delete(id)
       redraw()
@@ -706,8 +708,16 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
       blocked: () => (sending ? WORDS.sending : unseen()),
       targets: () => {
         const own = new Set(phrases.list())
-        const newest = messages?.findLast(message => !message.mine)?.text ?? null
-        return quickReplies(newest, phrases.list()).map(text => ({ id: text, say: text, value: text, private: own.has(text) }))
+        const asked = messages?.findLast(message => !message.mine)
+        const fixed = quickReplies(asked?.text ?? null, phrases.list())
+        const there = new Set(fixed.map(text => text.toLowerCase()))
+        const drafted = (parts.topics?.replies(id, messages?.at(-1)) ?? []).filter(
+          text => fitText(oneLine(text), ROW_WIDTH) === text && [...text].every(hasGlyph) && !there.has(text.toLowerCase()),
+        )
+        return [
+          ...fixed.map(text => ({ id: text, say: text, value: text, private: own.has(text) })),
+          ...drafted.map(text => ({ id: text, say: text, value: text, private: true })),
+        ]
       },
       choose: () => {
         answers = repliesScreen(id, reply)

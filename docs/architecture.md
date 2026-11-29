@@ -63,7 +63,10 @@ leaves the glasses loses its summary. It is given a chat's newest message when t
 messages when the glasses open it, folds what is new into the summary so far with one call of `Summarizer`
 (`src/voice/summary.ts`, through the relay), one chat at a time and a chat at most once a minute, and tries a
 failed chat again after five. It remembers which messages it read by their time and, for the newest second, their
-ids. A message that Telegram will delete by itself is left out (`Message.fleeting`; Telegram API terms, 1.4).
+ids. A message that Telegram will delete by itself is left out (`Message.fleeting`; Telegram API terms, 1.4). Under the same switch it has a `Drafter` (`src/voice/drafts.ts`, or the sample one) draft up to three short
+replies to the newest message of a chat the glasses open, when someone else wrote it (`suggest`); the chat's short
+answers offer them after the fixed ones (`replies`). Drafts are held in memory for one message at a time, never stored, and never
+offered to the navigator.
 
 The setting and the summaries are one entry in the app's store, with the account it belongs to, and it is deleted
 the way a sign-in is: only when every copy on the phone is gone (`Kept` in `src/store.ts`). Its reads, writes and
@@ -148,6 +151,7 @@ flowchart LR
   src_calendar_account_contract_ts["src/calendar-account.contract.ts"]
   src_calendar_contract_ts["src/calendar.contract.ts"]
   src_demo["src/demo"]
+  src_drafter_contract_ts["src/drafter.contract.ts"]
   src_glasses["src/glasses"]
   src_google["src/google"]
   src_inbox_ts["src/inbox.ts"]
@@ -187,6 +191,7 @@ flowchart LR
   src_demo --> earshot
   src_demo --> src_instruction_ts
   src_demo --> src_messenger_ts
+  src_drafter_contract_ts --> src_messenger_ts
   src_glasses --> earshot
   src_glasses --> src_agenda_ts
   src_glasses --> src_inbox_ts

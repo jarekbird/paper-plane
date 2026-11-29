@@ -1,5 +1,5 @@
 import { LifetimeEnded, type Lifetime, type Timer } from 'earshot'
-import { SUMMARY_CHARS, type Message, type Summarizer } from './messenger.ts'
+import { MOST_DRAFTS, SUMMARY_CHARS, type Drafter, type Message, type Summarizer } from './messenger.ts'
 import type { Kept } from './store.ts'
 
 export const FOLD_CHARS = 6_000
@@ -7,6 +7,7 @@ export const MESSAGE_CHARS = 400
 export const FOLD_GAP_MS = 60_000
 export const FOLD_RETRY_MS = 5 * 60_000
 export const SUMMARIES_KEPT = 255
+export const ECHO_WORDS = 3
 export const NOT_DELETED = 'Could not delete the summaries from this phone. Try again.'
 const UNREAD = ''
 
@@ -67,8 +68,19 @@ export class ChatSummaries {
   #timer: Timer | null = null
   #forgetting: Promise<boolean> | null = null
   #wanted = false
+  readonly #drafter: Drafter | null
+  readonly #drafts = new Map<string, { message: string; text: string; texts: readonly string[] }>()
+  #drafting: { chat: string; message: string; text: string; life: Lifetime } | null = null
 
-  constructor(life: Lifetime, kept: Kept, summarizer: Summarizer, owner: string, now: () => number = Date.now) {
+  constructor(
+    life: Lifetime,
+    kept: Kept,
+    summarizer: Summarizer,
+    owner: string,
+    now: () => number = Date.now,
+    drafter: Drafter | null = null,
+  ) {
+    this.#drafter = drafter
     this.#life = life
     this.#kept = kept
     this.#summarizer = summarizer
@@ -133,9 +145,47 @@ export class ChatSummaries {
     return this.#on ? (this.#entries.get(chat)?.about ?? '') : ''
   }
 
+  replies(chat: string, message: Message | undefined): readonly string[] {
+    const made = this.#on && message ? this.#drafts.get(chat) : undefined
+    return made && message && made.message === message.id && made.text === message.text ? made.texts : []
+  }
+
+  suggest(chat: string, message: Message | undefined): void {
+    const drafter = this.#drafter
+    if (!drafter || !message || message.mine || message.fleeting || !message.text.trim()) return
+    if (!this.#on || !this.#ready || this.#life.ended || !this.#allowed.has(chat)) return
+    const same = (made: { message: string; text: string } | null | undefined) => made?.message === message.id && made.text === message.text
+    if (same(this.#drafts.get(chat)) || (this.#drafting?.chat === chat && same(this.#drafting))) return
+    this.#drafting?.life.end()
+    void this.#draft(drafter, chat, message)
+  }
+
+  async #draft(drafter: Drafter, chat: string, message: Message): Promise<void> {
+    const life = this.#life.child()
+    const drafting = (this.#drafting = { chat, message: message.id, text: message.text, life })
+    let texts: readonly string[]
+    try {
+      texts = await life.guard(drafter.draft(message.text.slice(0, MESSAGE_CHARS), life.signal))
+    } catch {
+      texts = []
+    }
+    const wanted = !life.ended && this.#on && this.#allowed.has(chat)
+    life.end()
+    if (this.#drafting === drafting) this.#drafting = null
+    const own = texts.filter(text => !echoes(message.text, text)).slice(0, MOST_DRAFTS)
+    if (!own.length || !wanted) return
+    this.#drafts.clear()
+    this.#drafts.set(chat, { message: message.id, text: message.text, texts: own })
+    this.#tell()
+  }
+
   allow(chats: ReadonlySet<string>): void {
     this.#allowed = chats
     if (!this.#on || !this.#ready || this.#life.ended) return
+    if (this.#drafting && !chats.has(this.#drafting.chat)) this.#drafting.life.end()
+    const drafted = [...this.#drafts.keys()].filter(chat => !chats.has(chat))
+    for (const chat of drafted) this.#drafts.delete(chat)
+    if (drafted.length) this.#tell()
     for (const chat of [...this.#waiting.keys()]) if (!chats.has(chat)) this.#waiting.delete(chat)
     if (this.#folding && !chats.has(this.#folding.chat)) this.#folding.life.end()
     const gone = [...this.#entries.keys()].filter(chat => !chats.has(chat))
@@ -183,6 +233,9 @@ export class ChatSummaries {
     this.#entries.clear()
     this.#waiting.clear()
     this.#nextAt.clear()
+    this.#drafting?.life.end()
+    this.#drafting = null
+    this.#drafts.clear()
   }
 
   #next(): void {
@@ -236,6 +289,13 @@ export class ChatSummaries {
   #tell(): void {
     for (const listener of [...this.#listeners]) listener()
   }
+}
+
+const words = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+
+export function echoes(message: string, draft: string): boolean {
+  const said = words(draft)
+  return said.length >= ECHO_WORDS && ` ${words(message).join(' ')} `.includes(` ${said.join(' ')} `)
 }
 
 function parse(raw: string | null): Saved | null {
