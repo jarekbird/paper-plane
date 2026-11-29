@@ -20,17 +20,18 @@ you say into an action or a message), in one flow.
 | A reply kept for later               | Menu > Keep for later: it becomes the chat's draft in Telegram     |
 | A thumbs-up, or a message saved      | Menu > Like, or Save (to Saved Messages); or say "like that"       |
 | A channel's posts                    | Tap the channel: its posts, then Telegram's sponsored message, as Telegram's terms ask |
-| Anything else by voice               | Hold and say it: "open launch crew", "message Sam the demo moved", "mark all read", "go back" |
-| A chat by what it is about           | Off until you turn on Chat summaries on the phone. Then "open the chat about the trip" finds it: an AI model keeps a short summary of each chat on your glasses |
+| A chat, straight away                | Hold and say its name, or "go to Sam", "what did Anna say": one question to the navigator opens it, from any screen |
+| Anything else by voice               | Hold and say it: "message Sam the demo moved", "mark all read", "like that", "go back" |
+| A chat by what it is about           | Off until you turn on Chat summaries on the phone. Then "the one about the trip" finds it: an AI model keeps a short summary of each chat on your glasses |
 | Your next meeting                    | The top line of the list, once you connect Google Calendar on the phone: "Next: 11 AM Design review" |
 | An answer and a calendar entry       | Someone writes "I can do 12:30". Say your reply; the screen also shows "Calendar: Today 12:30 to 1:30 PM, Anna". Tap sends the reply; "Send and add" (menu or voice) sends it and adds the meeting; one undo takes back both |
 | What is wrong, when something is     | "Cannot reach Telegram", "Telegram says wait 2 minutes", "Signed out of Telegram": said on the glasses, and a reply you wrote stays until it can go |
 
 Nothing is ever sent on a model's word alone: every message shows its exact text and where it goes, and only your tap
-sends it. And no model reads your chats unless you turn on Chat summaries: without it, AI works on what you say,
-never on what Telegram holds; with it, a model summarises the chats on your glasses, and still never writes or
-sends a message from what it read. What leaves the phone, in plain words: [PRIVACY.md](PRIVACY.md), and the same on
-the app's phone page.
+sends it. And no model reads your messages unless you turn on Chat summaries: without it a model is given what you
+say and the names of the chats on your glasses, so that saying a name opens the chat, and nothing of what is in
+them; with it, a model summarises those chats, and still never writes or sends a message from what it read. What
+leaves the phone, in plain words: [PRIVACY.md](PRIVACY.md), and the same on the app's phone page.
 
 ### Tried on the real models
 

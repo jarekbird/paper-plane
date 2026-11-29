@@ -7,6 +7,7 @@ import {
   LINE_HEIGHT,
   list,
   matchWords,
+  SURE_AT,
   oneLine,
   Router,
   SCREEN_HEIGHT,
@@ -29,7 +30,7 @@ import type { Display } from './display.ts'
 import { instructed } from '../instruction.ts'
 import type { Diary } from '../agenda.ts'
 import type { Calendar, Chat, Meeting, Message, Messenger, Sponsored, Writer } from '../messenger.ts'
-import { addressed, commandOf, findNamed, sameWords } from '../names.ts'
+import { addressed, commandOf, findNamed, hasCommand, sameWords } from '../names.ts'
 import type { Phrases } from '../phrases.ts'
 import { quickReplies } from '../replies.ts'
 import type { ChatSummaries } from '../summaries.ts'
@@ -74,10 +75,23 @@ const SURE = 0.6
 const REPLY = 'Reply'
 const REPLY_LEAD = /^\s*(?:reply|answer|say)\s+/i
 const NAMES_A_CHAT = /^\W*(?:message|text|open)\b/i
-const TOPICS = 200
-const NO_TOPIC =
-  /[^\p{L}\p{N}]+|\b(?:open|message|text|tell|show|go to|the|a|an|my|me|up|one|some|someone|somebody|chat|chats|conversation|with|to|please)\b/giu
-const BY_TOPIC = 'Choosing one chat by what it is about'
+const REPLY_HERE = 'A reply to send to the chat on screen'
+const NOT_A_COMMAND = 'Not a navigation command'
+// In a chat, a reply that only mentions another chat scored up to 0.77 for opening it on typesafe/jev-1.14 on 2026-11-28, and a request to go there 0.97 or more (docs/proof/voice/one-call.md).
+const NAMED_SURE = 0.9
+const BY_WHAT = 'Choosing one chat by what it is about'
+const HOME = 'chats'
+const PICKER = 'pick-chat'
+const LIST_OF_CHATS = 'The list of chats'
+const CHATS_TO_CHOOSE = 'A list of chats to choose one from'
+// Earshot heads a list's question with the row the cursor is on, in the row's own words, and its "Which one?" (earshot.which) keeps the words of the moment it was made.
+const CHAT_ROWS = new Map<string, string | null>([
+  [HOME, LIST_OF_CHATS],
+  [PICKER, CHATS_TO_CHOOSE],
+  ['earshot.which', null],
+])
+// Earshot's own words for it, "Open chat (show the list)", took "back to the list" for themselves on 2026-11-28 (docs/proof/voice/one-call.md).
+const SOME_CHAT = 'Open a chat, not saying which'
 const NONE_OF_THESE = { id: 'none', say: 'None of these', role: 'none' as const }
 // Tried on typesafe/jev-1.14 on 2026-11-25 (docs/proof/voice/live.md): with this wording the navigator took a dictated reply for a command far less often.
 const A_MESSAGE =
@@ -91,7 +105,6 @@ const WORDS = {
   tapToRetry: 'Tap to try again',
   whichChat: 'Which chat?',
   noSuchChat: 'No chat by that name',
-  finding: 'Finding the chat…',
   notOnGlasses: 'That chat is not on your glasses',
   nothingUnread: 'Nothing is unread',
   listedChats: 'the chats on the list',
@@ -177,21 +190,48 @@ function scroller(lines: () => readonly string[], redraw: () => void, rows = ROW
   }
 }
 
-function untargeted(question: Question): Question {
-  return {
-    ...question,
-    options: question.options.map(option => {
-      const offered = { ...option }
-      delete offered.target
-      return offered
-    }),
-  }
+type Chosen = { id: string } | undefined
+
+async function unlessSure(
+  asked: Promise<Record<string, number>>,
+  sureOf: (chances: Record<string, number>) => Chosen,
+  otherwise: { id: string },
+  again?: () => Promise<Chosen>,
+) {
+  const chances = await asked
+  const sure = sureOf(chances) ?? (await again?.())
+  return { [(sure ?? otherwise).id]: 1 }
 }
 
-async function unlessSure(asked: Promise<Record<string, number>>, commands: readonly { id: string }[], otherwise: { id: string }) {
+async function orAgain(asked: Promise<Record<string, number>>, again: () => Promise<Chosen>) {
   const chances = await asked
-  const sure = commands.find(option => (chances[option.id] ?? 0) >= SURE)
-  return { [(sure ?? otherwise).id]: 1 }
+  if (Math.max(0, ...Object.values(chances)) >= SURE_AT) return chances
+  const found = await again()
+  return found ? { [found.id]: 1 } : chances
+}
+
+interface Summarised {
+  title: string
+  about: string
+  option: Chosen
+}
+
+async function chatByWhat(
+  ask: (question: Question) => Promise<Record<string, number>>,
+  words: string,
+  summarised: () => readonly Summarised[],
+  still: () => boolean,
+): Promise<Chosen> {
+  const chats = summarised()
+  if (!chats.length || !still()) return undefined
+  const options = chats.map((chat, at) => ({ id: `chat${at}`, say: `Open chat: ${chat.title}`, context: `About: ${chat.about}` }))
+  try {
+    const chances = await ask({ words, screen: BY_WHAT, options: [NONE_OF_THESE, ...options] })
+    const [best] = options.map((option, at) => ({ at, chance: chances[option.id] ?? 0 })).sort((one, other) => other.chance - one.chance)
+    return best && best.chance >= SURE && still() ? chats[best.at].option : undefined
+  } catch {
+    return undefined
+  }
 }
 
 export function startWaiting(life: Lifetime, shown: Display, body: string, retry?: () => void): void {
@@ -739,7 +779,9 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
     return self
   }
 
-  const chatTargets = (chats: readonly Chat[]) => chats.map(chat => ({ id: chat.id, say: label(chat), value: chat, private: true }))
+  const namesGo = Boolean(hearing?.model)
+  const chatTargets = (chats: readonly Chat[], named = false) =>
+    chats.map(chat => ({ id: chat.id, say: label(chat), value: chat, private: !named }))
 
   const elsewhere = (words: string) => {
     const shown = new Set(inbox.shown().map(chat => chat.id))
@@ -754,7 +796,7 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
   const named = () => {
     const heard = said
     said = null
-    if (!heard) return { matches: [], rest: '', elsewhere: false, words: '' }
+    if (!heard) return { matches: [], rest: '', elsewhere: false }
     const found = addressed(heard.words, inbox.shown())
     return {
       matches: found.matches,
@@ -773,63 +815,27 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
       run: chat => router.jump(chatScreen(chat.id)),
     })
     const picker: Screen = {
-      id: 'pick-chat',
+      id: PICKER,
       actions: () => [one],
-      context: () => 'A list of chats to choose one from',
+      context: () => CHATS_TO_CHOOSE,
       view: () => list({ title: WORDS.whichChat, action: one, empty: WORDS.noChats }),
     }
     choices.set(picker, offered)
     router.open(picker)
   }
 
-  let finding: Lifetime | null = null
-  const forgetFinding = () => {
-    finding?.end()
-    finding = null
-  }
-  const byTopic = (words: string): boolean => {
-    const finder = hearing?.model
-    const topics = parts.topics
-    const chats = inbox.shown().slice(0, TOPICS)
-    if (!topics?.on || !finder || !chats.length || words.replace(NO_TOPIC, '').trim() === '') return false
-    const options = chats.map((chat, at) => {
-      const about = topics.about(chat.id)
-      return { id: `chat${at}`, say: `${open.say}: ${chat.title}`, ...(about ? { context: `About: ${about}` } : {}) }
-    })
-    forgetFinding()
-    const asking = (finding = life.child())
-    const find = async () => {
-      let chances: Record<string, number> = {}
-      try {
-        chances = await asking.guard(finder.choose({ words, screen: BY_TOPIC, options: [NONE_OF_THESE, ...options] }, asking))
-      } catch (error) {
-        if (error instanceof LifetimeEnded) return
-      }
-      if (finding !== asking) return
-      forgetFinding()
-      const [best] = options
-        .map((option, at) => ({ chat: chats[at], chance: chances[option.id] ?? 0 }))
-        .sort((one, other) => other.chance - one.chance)
-      if (best.chance >= SURE && topics.on && inbox.shown().some(chat => chat.id === best.chat.id)) router.jump(chatScreen(best.chat.id))
-      else pick([])
-    }
-    shell.notice(WORDS.finding)
-    void find()
-    return true
-  }
-
   const open: Action = action<Chat>({
     id: 'open',
     say: 'Open chat',
-    hint: 'Shows the newest messages of one chat, which the user may name',
-    targets: () => chatTargets(inbox.shown()),
+    ...(namesGo ? {} : { hint: 'Shows the newest messages of one chat, which the user may name' }),
+    targets: () => chatTargets(inbox.shown(), namesGo),
     choose: () => {
-      const { matches, elsewhere, words } = named()
+      const { matches, elsewhere } = named()
       if (elsewhere) shell.notice(WORDS.notOnGlasses)
       else if (matches.length === 1) router.jump(chatScreen(matches[0].id))
-      else if (matches.length || !byTopic(words)) pick(matches)
+      else pick(matches)
     },
-    run: chat => router.open(chatScreen(chat.id)),
+    run: chat => router.jump(chatScreen(chat.id)),
   })
 
   const message: Action = action<Chat>({
@@ -838,9 +844,8 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
     hint: 'Starts a message to a chat the user names, with the words that follow the name',
     targets: () => chatTargets(inbox.shown()),
     choose: () => {
-      const { matches, rest, elsewhere, words } = named()
+      const { matches, rest, elsewhere } = named()
       if (elsewhere) shell.notice(WORDS.notOnGlasses)
-      else if (!matches.length && byTopic(words)) return
       else if (matches.length !== 1) pick(matches)
       else if (showable(rest) && matches[0].kind !== 'channel')
         router.jump(chatScreen(matches[0].id), draftScreen(matches[0].id, rest, true))
@@ -891,8 +896,8 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
 
   const router: Router = new Router({
     home: {
-      id: 'chats',
-      context: () => 'The list of chats',
+      id: HOME,
+      context: () => LIST_OF_CHATS,
       view: () =>
         list({
           title: inbox.problem && inbox.shown().length ? inbox.problem : (nextMeeting() ?? parts.title ?? WORDS.title),
@@ -912,6 +917,13 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
     return { kind: 'handled' }
   }
 
+  const absent: Agent = heard => {
+    const nobody = addressed(heard.words, inbox.shown()).matches.length === 0
+    return nobody && NAMES_A_CHAT.test(heard.words) && elsewhere(heard.words)
+      ? { kind: 'handled', say: WORDS.notOnGlasses }
+      : { kind: 'notMine' }
+  }
+
   const dictate: Agent = heard => {
     const on = held && router.current === held ? chatOn.get(held) : undefined
     const words = showable(heard.words)
@@ -919,6 +931,24 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
     if (on.covers) router.replace(draftScreen(on.chat, words, true))
     else router.open(draftScreen(on.chat, words, true))
     return { kind: 'handled' }
+  }
+
+  const forModel = (question: Question): Question => {
+    const { screen, ...asked } = question
+    const said = CHAT_ROWS.has(router.current.id) ? CHAT_ROWS.get(router.current.id) : screen
+    return {
+      ...asked,
+      ...(said ? { screen: said } : {}),
+      options: question.options.flatMap(({ target, ...option }) => {
+        if (option.action !== open.id) return [option]
+        if (target === undefined) return [namesGo ? { ...option, say: SOME_CHAT } : option]
+        const chat = inbox.shown().find(shown => shown.id === target)
+        const about = chat ? parts.topics?.about(chat.id) : undefined
+        return chat
+          ? [{ id: option.id, say: `${open.say}: ${chat.title}`, action: open.id, ...(about ? { context: `About: ${about}` } : {}) }]
+          : []
+      }),
+    }
   }
 
   const asked = hearing?.model ?? matchWords
@@ -929,20 +959,43 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
       const pass = question.options.find(passed => passed.role === 'pass')
       const replies = pass && chatOn.has(router.current)
       if (replies && instructed(question.words)) return Promise.resolve({ [pass.id]: 1 })
+      const opens = (chat: string) => offered.find(one => one.action === open.id && one.target === chat)
+      let byWhat = !replies
       if (command && !offered.some(option => sameWords(option.say, question.words))) {
         const meant = command === 'message' ? message : open
-        const nobody = addressed(question.words, inbox.shown()).matches.length === 0
-        const replying = replies && nobody && !(NAMES_A_CHAT.test(question.words) && elsewhere(question.words))
-        const option = replying ? pass : offered.find(one => one.say === meant.say)
-        if (option) return Promise.resolve({ [option.id]: 1 })
+        const { matches } = addressed(question.words, inbox.shown())
+        const away = matches.length === 0 && NAMES_A_CHAT.test(question.words) && elsewhere(question.words)
+        byWhat = namesGo && meant === open && matches.length === 0 && !away
+        const replying = replies && matches.length === 0 && !away
+        const bare = offered.find(one => one.action === meant.id && one.target === undefined)
+        const only = matches.length === 1 && meant === open ? opens(matches[0].id) : undefined
+        const option = away || replying ? pass : (bare ?? only)
+        if (option && !byWhat) return Promise.resolve({ [option.id]: 1 })
       }
-      if (!replies) return asked.choose(untargeted(question), turn)
+      if (!replies && !hasCommand(question.words) && router.current.id === HOME) {
+        const { matches } = findNamed(question.words, inbox.shown())
+        const there = matches.length === 1 ? opens(matches[0].id) : undefined
+        if (there) return Promise.resolve({ [there.id]: 1 })
+      }
+      const summarised = () =>
+        inbox
+          .shown()
+          .map(chat => ({ title: chat.title, about: parts.topics?.about(chat.id) ?? '', option: opens(chat.id) }))
+          .filter(chat => chat.about && chat.option)
+      const ask = (dedicated: Question) => asked.choose(dedicated, turn)
+      const again = byWhat ? () => chatByWhat(ask, question.words, summarised, () => parts.topics?.on === true) : undefined
+      if (!replies) return again ? orAgain(asked.choose(forModel(question), turn), again) : asked.choose(forModel(question), turn)
       const answer = (text: string) => sameWords(`${REPLY}: ${question.words.replace(REPLY_LEAD, '')}`, text)
       const answered = offered.find(option => answer(option.say))
       if (answered) return Promise.resolve({ [answered.id]: 1 })
       const commands = offered.filter(option => !option.say.startsWith(`${REPLY}: `))
       const told = { ...question, options: question.options.map(option => (option === pass ? { ...option, say: A_MESSAGE } : option)) }
-      return unlessSure(asked.choose(untargeted(told), turn), commands, pass)
+      const bar = (option: (typeof offered)[number]) => {
+        const chat = option.action === open.id && option.target !== undefined ? inbox.chat(option.target) : undefined
+        return chat && !command && !sameWords(question.words, chat.title) ? NAMED_SURE : SURE
+      }
+      const sureOf = (chances: Record<string, number>) => commands.find(option => (chances[option.id] ?? 0) >= bar(option))
+      return unlessSure(asked.choose(forModel(told), turn), sureOf, pass, again)
     },
   }
 
@@ -965,10 +1018,11 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
               return words
             },
             model,
-            agents: [choose, dictate],
-            otherwise: 'A reply to send to the chat on screen, or the name of a chat to choose',
+            agents: [absent, choose, dictate],
+            get otherwise() {
+              return chatOn.has(router.current) ? REPLY_HERE : NOT_A_COMMAND
+            },
             onListen: () => {
-              forgetFinding()
               said = null
               held = router.current
             },
@@ -983,8 +1037,6 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
     }),
   )
   life.own(inbox.onChange(redraw))
-  life.own(router.onChange(forgetFinding))
-  if (parts.topics) life.own(parts.topics.onChange(() => void (parts.topics?.on || forgetFinding())))
   if (parts.onDiary) life.own(parts.onDiary(redraw))
   life.own(phrases.onChange(redraw))
 

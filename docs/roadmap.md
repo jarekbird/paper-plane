@@ -13,7 +13,8 @@ bot or a server the user hosts. Paper Plane stands out by:
 3. **What only a real client can do**: Telegram drafts, Saved Messages, reactions, folders, undo.
 4. **A true two-track flow**: a time in a message becomes an answer and a calendar event in one tap.
 5. **Proof**: real glasses, a real account, a published voice test.
-6. **No model reads your chats** unless you turn that on (rule G5, Chat summaries).
+6. **No model reads your messages** unless you turn that on (rule G5, Chat summaries); to open a chat by voice
+   the navigator is given your chats' names only.
 
 ## Features
 

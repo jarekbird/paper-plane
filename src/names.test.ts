@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addressed, commandOf, findNamed, sameWords } from './names.ts'
+import { addressed, commandOf, findNamed, hasCommand, sameWords } from './names.ts'
 
 const chats = [
   { id: 'anna', title: 'Anna Lee' },
@@ -141,5 +141,14 @@ describe('a command read on the phone by its first word', () => {
   it('knows when what was said is exactly an action’s own name', () => {
     expect(sameWords('Message someone', 'message someone.')).toBe(true)
     expect(sameWords('Open chat', 'open the chat')).toBe(false)
+  })
+})
+
+describe('a command word among the words', () => {
+  it('is found wherever it stands, so that a polite "please message Sam ..." is not taken for only a name', () => {
+    expect(hasCommand('please message Sam I will be late')).toBe(true)
+    expect(hasCommand('could you open Anna')).toBe(true)
+    expect(hasCommand('what did Sam say')).toBe(false)
+    expect(hasCommand('Sam')).toBe(false)
   })
 })

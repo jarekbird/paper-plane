@@ -20,19 +20,19 @@ export function whatLeaves(build: Build): Leaving[] {
     {
       heading: 'To Telegram',
       text: build.telegram
-        ? `Your sign-in, the chats you open and what you send go straight from this phone to Telegram. No server of ours is in between, and none ever sees them${build.voice ? ', unless you turn on Chat summaries' : ''}.`
+        ? `Your sign-in, the chats you open and what you send go straight from this phone to Telegram. No server of ours is in between${build.voice ? '. Of all that, our relay is passed only the names of your chats when you hold to talk, and nothing of what is in them unless you turn on Chat summaries' : ', and none ever sees them'}.`
         : 'Nothing. This build has no Telegram in it: the chats you see are samples.',
     },
     {
       heading: 'When you hold to talk',
       text: build.voice
-        ? "The sound of that hold goes to Paper Plane's relay. AI models at OpenRouter turn it into words, and the words into an action or a written-out message. Nothing else goes with it: no message, no chat name and no person's name from Telegram, unless you turn on Chat summaries."
+        ? 'The sound of that hold goes to Paper Plane\'s relay. AI models at OpenRouter turn it into words, and the words into an action or a written-out message. With them go the names of the chats on your glasses, so that saying "Sam" or "go to the launch chat" opens it. No message goes with them, unless you turn on Chat summaries.'
         : 'Nothing. Voice is not set up in this build.',
     },
     {
       heading: 'Chat summaries',
       text: build.voice
-        ? "Off until you turn it on. While it is on, the new messages of the chats on your glasses go to Paper Plane's relay, and an AI model at OpenRouter keeps a summary of each chat, of up to 1,000 characters. When you ask for a chat that the phone cannot find by its name, the names of those chats and their summaries go with your words, so that the model can pick the one you mean. No model writes or sends a message from what it read."
+        ? "Off until you turn it on. While it is on, the new messages of the chats on your glasses go to Paper Plane's relay, and an AI model at OpenRouter keeps a summary of each chat, of up to 1,000 characters. The summaries then go with the chats' names when you hold to talk, so that you can ask for a chat by what it is about. No model writes or sends a message from what it read."
         : 'Nothing. Chat summaries need voice, which is not set up in this build.',
     },
     {

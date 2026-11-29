@@ -476,7 +476,7 @@ describe('undo', () => {
 })
 
 describe('by voice, from any screen', () => {
-  it('S1, G5: offers a model nothing read from Telegram and none of the user’s phrases', async () => {
+  it('S1, G5: offers a model the names of the chats on the glasses and nothing else read from Telegram: no message, no one who wrote, no count, no chat that is not shown, and none of the user’s phrases', async () => {
     const asked: Question[] = []
     const model: NavigatorModel = {
       choose: async question => {
@@ -494,10 +494,15 @@ describe('by voice, from any screen', () => {
     await openFirst()
     await say()
     expect(asked).toHaveLength(2)
+    for (const question of asked) {
+      expect(question.options.filter(option => option.say.startsWith('Open chat: ')).map(option => option.say)).toEqual(
+        expect.arrayContaining(['Open chat: Launch crew', 'Open chat: Sam']),
+      )
+      expect(question.options.every(option => !('target' in option))).toBe(true)
+    }
     const offered = JSON.stringify(asked).toLowerCase()
-    for (const kept of ['anna', 'launch', 'crew', 'sam', '12:30', 'usual place', 'lunch', 'in a meeting'])
+    for (const kept of ['glasses news', '12:30', 'usual place', 'lunch', 'ben', 'cy', 'demo', '(2)', '(1)', '@', 'in a meeting'])
       expect(offered).not.toContain(kept)
-    expect(offered).toContain('open chat')
   })
 
   it('opens a chat said by name, the name matched on the phone', async () => {

@@ -10,25 +10,26 @@ const text = (build: { telegram: boolean; voice: boolean; calendar: boolean }) =
     .join('\n')
 
 describe('what the phone page says leaves the phone', () => {
-  it('S1: with Telegram and voice, names Telegram, the relay with the sound and the words, and that nothing of Telegram goes with them', () => {
+  it('S1: with Telegram and voice, names Telegram, the relay with the sound and the words, and that the names of the chats on the glasses go with them and nothing of what is in the chats', () => {
     const all = text(ALL)
+    expect(all).toMatch(/To Telegram: .*straight from this phone to Telegram\. No server of ours is in between\./)
     expect(all).toMatch(
-      /To Telegram: .*straight from this phone to Telegram\. No server of ours is in between, and none ever sees them, unless you turn on Chat summaries\./,
+      /our relay is passed only the names of your chats when you hold to talk, and nothing of what is in them unless you turn on Chat summaries\./,
     )
     expect(text({ ...ALL, voice: false })).toMatch(/No server of ours is in between, and none ever sees them\./)
     expect(all).toMatch(/When you hold to talk: The sound of that hold goes to Paper Plane's relay/)
-    expect(all).toMatch(/no message, no chat name and no person's name from Telegram/)
+    expect(all).toMatch(/With them go the names of the chats on your glasses/)
+    expect(all).toMatch(/No message goes with them, unless you turn on Chat summaries\./)
     expect(all).toMatch(/OpenRouter/)
   })
 
-  it('G5, S1: says that chat summaries are off until turned on, and what then goes to the model: new messages, and names and summaries with a request', () => {
+  it('G5, S1: says that chat summaries are off until turned on, and what then goes to the model: new messages, and the summaries with the names at every hold', () => {
     const all = text(ALL)
-    expect(all).toMatch(/no message, no chat name and no person's name from Telegram, unless you turn on Chat summaries\./)
     expect(all).toMatch(/Chat summaries: Off until you turn it on\./)
     expect(all).toMatch(
       /the new messages of the chats on your glasses go to Paper Plane's relay, and an AI model at OpenRouter keeps a summary/,
     )
-    expect(all).toMatch(/the names of those chats and their summaries go with your words/)
+    expect(all).toMatch(/The summaries then go with the chats' names when you hold to talk/)
     expect(all).toMatch(/No model writes or sends a message from what it read\./)
     expect(all).toMatch(
       /Kept on this phone: .*While Chat summaries is on, a summary of each chat on your glasses is kept here too\. Turning it off deletes them all/,
