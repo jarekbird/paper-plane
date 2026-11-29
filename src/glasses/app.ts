@@ -30,7 +30,7 @@ import type { Display } from './display.ts'
 import { instructed } from '../instruction.ts'
 import type { Diary } from '../agenda.ts'
 import type { Calendar, Chat, Meeting, Message, Messenger, Sponsored, Writer } from '../messenger.ts'
-import { addressed, commandOf, findNamed, sameWords } from '../names.ts'
+import { addressed, commandOf, findNamed, hasCommand, sameWords } from '../names.ts'
 import type { Phrases } from '../phrases.ts'
 import { quickReplies } from '../replies.ts'
 import type { ChatSummaries } from '../summaries.ts'
@@ -210,9 +210,11 @@ interface Summarised {
 async function chatByWhat(
   ask: (question: Question) => Promise<Record<string, number>>,
   words: string,
-  chats: readonly Summarised[],
+  summarised: () => readonly Summarised[],
   still: () => boolean,
 ): Promise<Chosen> {
+  const chats = summarised()
+  if (!chats.length || !still()) return undefined
   const options = chats.map((chat, at) => ({ id: `chat${at}`, say: `Open chat: ${chat.title}`, context: `About: ${chat.about}` }))
   try {
     const chances = await ask({ words, screen: BY_WHAT, options: [NONE_OF_THESE, ...options] })
@@ -922,19 +924,21 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
     return { kind: 'handled' }
   }
 
-  const forModel = (question: Question): Question => ({
-    ...question,
-    ...(question.screen === undefined
-      ? {}
-      : { screen: inbox.shown().reduce((screen, chat) => screen.replaceAll(label(chat), chat.title), question.screen) }),
-    options: question.options.map(({ target, ...option }) => {
-      const chat = option.action === open.id && target !== undefined ? inbox.chat(target) : undefined
-      if (option.action === open.id && target === undefined && namesGo) return { ...option, say: SOME_CHAT }
-      if (!chat) return option
-      const about = parts.topics?.about(chat.id)
-      return { id: option.id, say: `${open.say}: ${chat.title}`, action: open.id, ...(about ? { context: `About: ${about}` } : {}) }
-    }),
-  })
+  const forModel = (question: Question): Question => {
+    const plain = (text: string) => inbox.shown().reduce((said, chat) => said.replaceAll(label(chat), chat.title), text)
+    return {
+      ...question,
+      ...(question.screen === undefined ? {} : { screen: plain(question.screen) }),
+      options: question.options.map(({ target, ...option }) => {
+        const chat = option.action === open.id && target !== undefined ? inbox.chat(target) : undefined
+        if (option.action === open.id && target === undefined && namesGo) return { ...option, say: SOME_CHAT }
+        const about = chat ? parts.topics?.about(chat.id) : undefined
+        if (chat)
+          return { id: option.id, say: `${open.say}: ${chat.title}`, action: open.id, ...(about ? { context: `About: ${about}` } : {}) }
+        return { ...option, say: plain(option.say), ...(option.context === undefined ? {} : { context: plain(option.context) }) }
+      }),
+    }
+  }
 
   const asked = hearing?.model ?? matchWords
   const model: NavigatorModel = {
@@ -957,25 +961,18 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
         const option = away || replying ? pass : (bare ?? only)
         if (option && !byWhat) return Promise.resolve({ [option.id]: 1 })
       }
-      const summarised = inbox
-        .shown()
-        .map(chat => ({ title: chat.title, about: parts.topics?.about(chat.id) ?? '', option: opens(chat.id) }))
-        .filter(chat => chat.about && chat.option)
-      if (!replies && !command && router.current.id === HOME) {
+      if (!replies && !hasCommand(question.words) && router.current.id === HOME) {
         const { matches } = findNamed(question.words, inbox.shown())
         const there = matches.length === 1 ? opens(matches[0].id) : undefined
         if (there) return Promise.resolve({ [there.id]: 1 })
       }
-      const again =
-        byWhat && summarised.length
-          ? () =>
-              chatByWhat(
-                dedicated => asked.choose(dedicated, turn),
-                question.words,
-                summarised,
-                () => parts.topics?.on === true,
-              )
-          : undefined
+      const summarised = () =>
+        inbox
+          .shown()
+          .map(chat => ({ title: chat.title, about: parts.topics?.about(chat.id) ?? '', option: opens(chat.id) }))
+          .filter(chat => chat.about && chat.option)
+      const ask = (dedicated: Question) => asked.choose(dedicated, turn)
+      const again = byWhat ? () => chatByWhat(ask, question.words, summarised, () => parts.topics?.on === true) : undefined
       if (!replies) return again ? orAgain(asked.choose(forModel(question), turn), again) : asked.choose(forModel(question), turn)
       const answer = (text: string) => sameWords(`${REPLY}: ${question.words.replace(REPLY_LEAD, '')}`, text)
       const answered = offered.find(option => answer(option.say))

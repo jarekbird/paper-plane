@@ -99,6 +99,8 @@ export function addressed<T extends Named>(words: string, named: readonly T[]): 
   return NOBODY
 }
 
+export const hasCommand = (words: string): boolean => tokensOf(words).some(token => VERBS.has(token.text))
+
 export function commandOf(words: string): Command | null {
   return VERBS.get(tokensOf(words)[0]?.text ?? '') ?? null
 }

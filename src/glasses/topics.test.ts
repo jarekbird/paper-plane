@@ -122,6 +122,32 @@ describe('going straight to a chat, in one question to the navigator', () => {
     expect(router.depth).toBe(2)
   })
 
+  it('S1: names the chats plainly also on Earshot’s "Which one?", which lists them with their counts when the navigator was unsure', async () => {
+    const { say, asked, fake } = await world(['the one with my brother', 'the first'], {
+      on: false,
+      picks: ['anna', 'launch'],
+      answer: question => ({ [named(question, 'Anna')]: 0.4, [named(question, 'Launch crew')]: 0.4 }),
+    })
+    await say()
+    expect(fake.lines()).toEqual(['Which one?', '> Open chat: Anna (2)', 'Open chat: @ Launch crew (1)'])
+    fake.down()
+    await settle()
+    await say()
+    expect(asked).toHaveLength(2)
+    expect(asked[1].screen).toBe('Selected: Open chat: Launch crew')
+    expect(JSON.stringify(asked[1])).not.toMatch(/\(2\)|\(1\)|@/)
+  })
+
+  it('keeps a message that is asked for politely: "please message Sam ..." on the list is a message to Sam, not only his chat', async () => {
+    const { say, fake, asked } = await world(['please message Sam I will be late'], {
+      on: false,
+      answer: question => ({ [question.options.find(option => option.say === 'Message someone')?.id ?? '']: 0.95 }),
+    })
+    await say()
+    expect(asked).toHaveLength(1)
+    expect(fake.lines().slice(0, 2)).toEqual(['To Sam', 'I will be late'])
+  })
+
   it('still matches a chat named after a command on the phone, and asks no model', async () => {
     const { say, router, asked } = await world(['open Sam'], { answer: sureOf('Anna') })
     await say()
@@ -180,6 +206,38 @@ describe('a chat asked for by what it is about, when the one question leaves the
     await settle(2_500)
     expect(asked).toHaveLength(2)
     expect(router.current.id).not.toMatch(/^chat:/)
+  })
+
+  it('G5: asks no second question when summaries were turned off while the first was on its way', async () => {
+    let release: () => void = () => {}
+    const { say, asked, topics } = await summarised(
+      ['the one about the kayak'],
+      [question => new Promise(resolve => (release = () => resolve(unsure(question))))],
+    )
+    const saying = say()
+    await settle()
+    await topics.turn(false)
+    release()
+    await saying
+    await settle(2_500)
+    expect(asked).toHaveLength(1)
+  })
+
+  it('S1: asks the second question only about the chats that are on the glasses when it is sent, not when the hold began', async () => {
+    let release: () => void = () => {}
+    const { say, asked, inbox, topics } = await summarised(
+      ['the one about the kayak'],
+      [question => new Promise(resolve => (release = () => resolve(unsure(question))))],
+    )
+    const saying = say()
+    await settle()
+    await inbox.pick(['sam'])
+    topics.allow(new Set(['sam']))
+    release()
+    await saying
+    await settle(2_500)
+    expect(asked).toHaveLength(2)
+    expect(asked[1].options.map(option => option.say)).toEqual(['None of these', 'Open chat: Sam'])
   })
 
   it('G5: opens no chat on a second answer that comes after summaries were turned off', async () => {
