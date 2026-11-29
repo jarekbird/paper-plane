@@ -105,6 +105,13 @@ export interface Summarizer {
   summarize(about: string, more: string, signal: AbortSignal): Promise<string>
 }
 
+export const MOST_DRAFTS = 3
+export const DRAFT_CHARS = 60
+
+export interface Drafter {
+  draft(message: string, signal: AbortSignal): Promise<string[]>
+}
+
 export interface Meeting {
   id: string
   title: string

@@ -3,6 +3,7 @@ import {
   boxes,
   cleanText,
   fitText,
+  hasGlyph,
   LifetimeEnded,
   LINE_HEIGHT,
   list,
@@ -146,6 +147,8 @@ const WORDS = {
   nothingToUndo: 'Nothing to undo',
   end: 'That is the end',
   start: 'That is the start',
+  catchUp: 'Catch up',
+  caughtUp: 'Nothing to catch up on',
 }
 
 const showable = (words: string) => {
@@ -536,6 +539,7 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
       failed = false
       parts.topics?.see(id, loaded)
       const newest = loaded.findLast(message => !message.mine)
+      if (newest && loaded.at(-1) === newest) parts.topics?.suggest(id, newest)
       if (newest) heardIn.set(id, newest)
       else heardIn.delete(id)
       redraw()
@@ -704,8 +708,16 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
       blocked: () => (sending ? WORDS.sending : unseen()),
       targets: () => {
         const own = new Set(phrases.list())
-        const newest = messages?.findLast(message => !message.mine)?.text ?? null
-        return quickReplies(newest, phrases.list()).map(text => ({ id: text, say: text, value: text, private: own.has(text) }))
+        const asked = messages?.findLast(message => !message.mine)
+        const fixed = quickReplies(asked?.text ?? null, phrases.list())
+        const there = new Set(fixed.map(text => text.toLowerCase()))
+        const drafted = (parts.topics?.replies(id, messages?.at(-1)) ?? []).filter(
+          text => fitText(oneLine(text), ROW_WIDTH) === text && [...text].every(hasGlyph) && !there.has(text.toLowerCase()),
+        )
+        return [
+          ...fixed.map(text => ({ id: text, say: text, value: text, private: own.has(text) })),
+          ...drafted.map(text => ({ id: text, say: text, value: text, private: true })),
+        ]
       },
       choose: () => {
         answers = repliesScreen(id, reply)
@@ -884,6 +896,34 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
     run: markRead,
   })
 
+  const digest = () =>
+    inbox.shown().flatMap(chat => {
+      const about = showable(parts.topics?.about(chat.id) ?? '')
+      return about ? [{ title: fitText(oneLine(cleanText(chat.title)), SCREEN_WIDTH), about }] : []
+    })
+
+  const catchUpScreen = (): Screen => {
+    const lines = () => {
+      const chats = digest()
+      if (!chats.length) return [WORDS.caughtUp]
+      return chats.flatMap((chat, at) => [...(at ? [''] : []), chat.title, ...wrapText(chat.about, SCREEN_WIDTH)])
+    }
+    const scroll = scroller(lines, redraw)
+    return {
+      id: 'catch-up',
+      actions: () => [scroll.down, scroll.up],
+      context: () => 'A short summary of each chat on the list',
+      view: () => boxes(page(WORDS.catchUp, scroll.shown(), ''), { on: { down: scroll.down, up: scroll.up } }),
+    }
+  }
+
+  const catchUp = action({
+    id: 'catch-up',
+    say: WORDS.catchUp,
+    hint: 'Shows a short summary of what is new in each chat on the list',
+    run: () => router.open(catchUpScreen()),
+  })
+
   const nextMeeting = (): string | null => {
     const next = diary()?.agenda.next()
     if (!next) return null
@@ -897,6 +937,7 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
   const router: Router = new Router({
     home: {
       id: HOME,
+      actions: () => (digest().length ? [catchUp] : []),
       context: () => LIST_OF_CHATS,
       view: () =>
         list({
@@ -1039,6 +1080,7 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
   life.own(inbox.onChange(redraw))
   if (parts.onDiary) life.own(parts.onDiary(redraw))
   life.own(phrases.onChange(redraw))
+  if (parts.topics) life.own(parts.topics.onChange(redraw))
 
   return { router, shell }
 }

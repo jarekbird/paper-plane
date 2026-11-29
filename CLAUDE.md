@@ -25,8 +25,10 @@ which rule has which check. A rule with no check yet says so there.
   navigator"). Nothing else read from Telegram is given to a model (Telegram API terms, 1.5), with one exception
   that the user turns on: Chat summaries, off by default, as t3-g2's Thread summaries (Jarek, 2026-11-28: "We would
   modify these rules and follow T3Glasses patterns here"). While it is on, a model summarises the new messages of
-  the chats on the glasses, and the summaries go with the names. No model ever writes or sends a message from what
-  it read.
+  the chats on the glasses, and the summaries go with the names; and a model drafts up to three short replies to
+  the newest message of a chat the user opens, for the user to pick (Jarek, 2026-11-29: "Drafts under the chat
+  summaries switch and we change the text around the switch to be more general"). No model ever sends a message:
+  a drafted reply goes only when the user picks it, as S5 says.
 - **G6** Channels are in, each post list followed by Telegram's sponsored message, as its API terms (3.3) require.
 
 ## Security rules
@@ -36,8 +38,10 @@ which rule has which check. A rule with no check yet says so there.
   else: the sound of a hold, the words heard in it, and the names of the chats on the glasses (a chat with a person
   bears that person's name). No message text, no name of anyone who wrote in a chat and nothing of a chat that is
   not on the glasses goes to the Worker or to a model. Only while the user has Chat summaries on (G5), two more
-  things leave for the Worker: the new messages of the chats on the glasses, to be summarised, and their summaries,
-  with the names. The summaries are kept on the phone only, and go when it is turned off or the account signs out.
+  things leave for the Worker: the new messages of the chats on the glasses, to be summarised, and the newest one
+  of a chat the user opens, without its writer's name, to be answered with drafts; and their summaries, with the
+  names. The summaries are kept on the phone only, and go when it is turned off or the account signs out. The
+  drafts are kept nowhere and are never given to the navigator.
   A Google sign-in passes through the Worker when it is made and when it is renewed (S7); the calendar itself goes
   only between `src/google` and Google.
 - **S2** The network whitelist in `app.json` is exactly Telegram's web sockets, the Worker and Google's APIs. The
