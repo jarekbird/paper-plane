@@ -7,7 +7,7 @@ Built for the **Heads Up** hackathon (Even Realities × TVM Ventures × Daos Hub
 Tracks: **Messaging & News** (Telegram) and **AI Assistants & Work** (Google Calendar, and OpenRouter to turn what
 you say into an action or a message), in one flow.
 
-**Demo video, 95 seconds:** <https://youtu.be/hnOD5QOYs-o>. It is the app in Even's simulator on its sample chats; each spoken command
+**Demo video, 2 minutes 55 seconds:** <https://youtu.be/5jNidAwwSrk>. It is the app in Even's simulator on its sample chats; each spoken command
 is synthesized speech, heard by the app's real speech-to-text and navigator. It marks which parts come from
 [Earshot](https://github.com/jarekbird/earshot), the voice-first framework the app is built on.
 
@@ -172,11 +172,12 @@ person or a message from Telegram.
 
 ## What existed before 23 November
 
-The hackathon asks for this. Everything in `src/` was written during the build week. Used as they were:
+The hackathon asks for this. Everything in `src/` was written during the build week. Not written here:
 
-- [Earshot](https://github.com/jarekbird/earshot) (MIT, by the same author), pinned at `v0.0.63`: screens, touch,
-  hold-to-talk and the voice navigator.
-- The Even Hub SDK, simulator and CLI, [mtcute](https://mtcute.dev) for Telegram's protocol, and
+- [Earshot](https://github.com/jarekbird/earshot) (MIT, by the same author): screens, touch, hold-to-talk and the
+  voice navigator. It was begun on 20 November, three days before the build week, and built further during it, in
+  its own repository. This app uses it as it stood at `v0.0.63`, of 27 November.
+- Used as they were: the Even Hub SDK, simulator and CLI, [mtcute](https://mtcute.dev) for Telegram's protocol, and
   [libphonenumber-js](https://gitlab.com/catamphetamine/libphonenumber-js) to group a phone number as it is typed.
 - The development framework (`CLAUDE.md`, `eslint/`, `scripts/`, `.claude/skills`, the test map): its structure and
   lint rules are ported from the author's earlier G2 apps and adapted to this one.
