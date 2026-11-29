@@ -19,14 +19,22 @@ export interface AppStore {
 export function storeOver(places: readonly Place[]): AppStore {
   const store = createStore([...places])
   const each = places.map(place => createStore([place]))
-  const kept = (key: string): Kept => ({
-    load: () => store.get(key),
-    save: async value => {
+  const kept = (key: string): Kept => {
+    let line: Promise<unknown> = Promise.resolve()
+    const write = async (value: string | null) => {
       if (value !== null) return store.set(key, value)
       const removals = await Promise.allSettled(each.map(one => one.remove(key)))
       for (const removal of removals) if (removal.status === 'rejected') throw removal.reason
-    },
-  })
+    }
+    return {
+      load: () => store.get(key),
+      save: value => {
+        const written = line.then(() => write(value))
+        line = written.catch(() => {})
+        return written
+      },
+    }
+  }
   return { store, sessions: kept(SESSION_KEY), google: kept(GOOGLE_KEY), summaries: kept(SUMMARIES_KEY) }
 }
 

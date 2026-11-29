@@ -312,6 +312,38 @@ describe('chat summaries', () => {
     expect(place.state.value).toBeNull()
   })
 
+  it('S1: take a phone that cannot be read for one that holds someone’s summaries: they delete, stay off, and refuse to be turned on while that fails', async () => {
+    const place = keeping(saved([['anna', { about: 'Lunch plans.', at: 5, ids: [] }]], 'telegram:2'))
+    const load = place.kept.load
+    place.kept.load = () => Promise.reject(new Error('unreadable'))
+    place.state.refuse = true
+    const blind = await setup(place)
+    expect(blind.summaries.on).toBe(false)
+    expect(blind.summaries.problem).toBe(NOT_DELETED)
+    await blind.summaries.turn(true)
+    expect(blind.summaries.on).toBe(false)
+    place.state.refuse = false
+    const again = await setup(place)
+    expect(again.summaries.on).toBe(false)
+    expect(again.summaries.problem).toBeNull()
+    place.kept.load = load
+    expect(place.state.value).toBeNull()
+  })
+
+  it('A5: are off, and say so to whoever listens, at once when turned off, not only when the deletion is done', async () => {
+    const place = keeping(saved([['sam', { about: 'The demo.', at: 1, ids: [] }]]))
+    const { summaries } = await setup(place)
+    let done = () => {}
+    place.kept.save = () => new Promise<void>(resolve => (done = resolve))
+    let told = 0
+    summaries.onChange(() => told++)
+    const turning = summaries.turn(false)
+    expect(summaries.on).toBe(false)
+    expect(told).toBe(1)
+    done()
+    await turning
+  })
+
   it('stay on at the next launch once turned on, and tell the phone page when they change', async () => {
     const { summaries, place } = await setup(keeping())
     let told = 0

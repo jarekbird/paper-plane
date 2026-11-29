@@ -31,6 +31,30 @@ describe('where the sign-in is kept on the phone', () => {
     expect(await createStore([web.place]).get('chat-summaries')).toBeNull()
   })
 
+  it('S1: runs a write and a deletion of one entry one after the other, so a write still on its way cannot bring back what was deleted after it', async () => {
+    const even = memoryPlace()
+    let holding = false
+    let release = () => {}
+    const slow: Place = {
+      read: key => even.read(key),
+      write: async (key, value) => {
+        if (holding) await new Promise<void>(resolve => (release = resolve))
+        return even.write(key, value)
+      },
+    }
+    const { summaries } = storeOver([slow, memoryPlace()])
+    holding = true
+    const writing = summaries.save('{"owner":"telegram:1","entries":[["anna",{"about":"Lunch.","at":1,"ids":[]}]]}')
+    const deleting = summaries.save(null)
+    await new Promise(resolve => setTimeout(resolve, 0))
+    holding = false
+    release()
+    await writing
+    await deleting
+    expect(await summaries.load()).toBeNull()
+    expect(await createStore([slow]).get('chat-summaries')).toBeNull()
+  })
+
   it('S5: counts as removed only when every copy is gone, so no copy can bring a sign-in back', async () => {
     const even = failing(memoryPlace())
     const web = failing(memoryPlace())

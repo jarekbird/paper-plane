@@ -32,7 +32,8 @@ async function world(said: string[], { on = true, picks = [], answer = () => ({}
   await inbox.start()
   await inbox.pick(picks)
   const summarize = vi.fn(demoSummarizer().summarize)
-  const topics = new ChatSummaries(life, storeOver([memoryPlace()]).summaries, { summarize }, 'sample')
+  const kept = storeOver([memoryPlace()]).summaries
+  const topics = new ChatSummaries(life, kept, { summarize }, 'sample')
   await topics.start()
   await topics.turn(on)
   topics.allow(new Set(inbox.shown().map(chat => chat.id)))
@@ -59,7 +60,7 @@ async function world(said: string[], { on = true, picks = [], answer = () => ({}
     fake.release()
     await settle()
   }
-  return { ...app, life, fake, inbox, messenger, topics, summarize, asked, say }
+  return { ...app, life, fake, inbox, messenger, topics, kept, summarize, asked, say }
 }
 
 beforeEach(() => void vi.useFakeTimers())
@@ -190,6 +191,17 @@ describe('a lookup that is still waiting for the model', () => {
     expect(router.current.id).toBe('chats')
     held.release()
     await settle()
+    expect(router.current.id).toBe('chats')
+  })
+
+  it('G5: is called off the moment chat summaries are turned off, though their deletion on the phone is still going on', async () => {
+    const held = waiting()
+    const { say, router, topics, kept } = await world(['open the chat about the kayak'], { answer: held.answer })
+    await say()
+    kept.save = () => new Promise<void>(() => {})
+    void topics.turn(false)
+    held.release()
+    await settle(3_000)
     expect(router.current.id).toBe('chats')
   })
 

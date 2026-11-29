@@ -8,6 +8,7 @@ export const FOLD_GAP_MS = 60_000
 export const FOLD_RETRY_MS = 5 * 60_000
 export const SUMMARIES_KEPT = 255
 export const NOT_DELETED = 'Could not delete the summaries from this phone. Try again.'
+const UNREAD = ''
 
 interface Read {
   at: number
@@ -88,7 +89,7 @@ export class ChatSummaries {
 
   async start(): Promise<void> {
     const life = this.#life
-    const raw = await life.guard(this.#kept.load().catch(() => null))
+    const raw = await life.guard(this.#kept.load().catch(() => UNREAD))
     const saved = parse(raw)
     if (saved?.owner === this.#owner) {
       this.#entries = new Map(saved.entries)
@@ -115,6 +116,7 @@ export class ChatSummaries {
     if (!this.#on && this.#problem === null) return
     this.#on = false
     this.#drop()
+    this.#tell()
     await life.guard(this.#forget())
   }
 
