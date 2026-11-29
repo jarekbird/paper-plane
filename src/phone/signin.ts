@@ -1,5 +1,5 @@
 import { LifetimeEnded, type Lifetime } from 'earshot'
-import { SignInError, type Account, type SignInProblem, type Who } from '../messenger.ts'
+import { SignInError, type Account, type CodePlace, type SignInProblem, type Who } from '../messenger.ts'
 
 export type SignInStep = 'checking' | 'offline' | 'phone' | 'code' | 'password' | 'in'
 
@@ -8,15 +8,34 @@ export interface SignInView {
   busy: boolean
   problem: string | null
   name: string | null
+  number: string
+  sentTo: string | null
 }
 
-const PROBLEMS: Record<SignInProblem, string> = {
-  phone: 'Check the number. It needs its country code, like +1.',
-  code: 'That code is not right.',
-  expired: 'That code is no longer good. Ask for a new one.',
-  password: 'That password is not right.',
-  wait: 'Telegram asks you to wait a while before trying again.',
-  other: 'Could not reach Telegram. Try again.',
+const waited = (seconds: string | null) => {
+  const s = Number(seconds)
+  if (!seconds || !Number.isFinite(s) || s <= 0) return 'a while'
+  if (s < 90) return 'a minute'
+  if (s < 5400) return `${Math.round(s / 60)} minutes`
+  return `${Math.round(s / 3600)} hours`
+}
+
+const PROBLEMS: Record<SignInProblem, (detail: string | null) => string> = {
+  phone: () => 'Check the number. It needs its country code, like +1.',
+  code: () => 'That code is not right.',
+  expired: () => 'That code is no longer good. Ask for a new one.',
+  password: () => 'That password is not right.',
+  wait: detail => `Telegram asks you to wait ${waited(detail)} before trying again.`,
+  refused: detail => `Telegram refused this sign-in${detail ? ` (${detail})` : ''}.`,
+  other: () => 'Could not reach Telegram. Try again.',
+}
+
+const SENT_TO: Record<CodePlace, string> = {
+  app: 'Telegram sent the code to your Telegram app: open the chat named Telegram, on any device you are signed in on.',
+  sms: 'Telegram texted the code to your phone.',
+  call: 'Telegram is calling your phone with the code.',
+  email: 'Telegram emailed the code to your login email.',
+  other: 'Telegram sent a code: look in your Telegram app, in the chat named Telegram, and in your texts.',
 }
 const SIGNED_OUT_HERE = 'Signed out on this phone. Telegram could not be told: end this session in Telegram, under Devices.'
 const ENDED = 'Your Telegram sign-in has ended. Sign in again.'
@@ -28,7 +47,7 @@ export class SignIn {
   readonly #account: Account
   readonly #listeners = new Set<() => void>()
   readonly #changed: (who: Who | null, ended?: boolean) => void
-  #view: SignInView = { step: 'checking', busy: true, problem: null, name: null }
+  #view: SignInView = { step: 'checking', busy: true, problem: null, name: null, number: '', sentTo: null }
   #attempt = new AbortController()
 
   constructor(life: Lifetime, account: Account, changed: (who: Who | null, ended?: boolean) => void) {
@@ -63,10 +82,11 @@ export class SignIn {
 
   async phone(number: string): Promise<void> {
     if (this.#view.step !== 'phone' || this.#view.busy) return
-    if (number.trim() === '') return this.#show({ problem: PROBLEMS.phone })
+    if (number.trim() === '') return this.#show({ problem: PROBLEMS.phone(null) })
+    this.#view = { ...this.#view, number: number.trim() }
     const asked = await this.#run(signal => this.#account.askCode(number.trim(), signal), 'phone', true)
     if (!asked) return
-    if (asked.done === 'code') return this.#show({ step: 'code' })
+    if ('code' in asked.done) return this.#show({ step: 'code', sentTo: SENT_TO[asked.done.code] })
     this.#entered(asked.done)
   }
 
@@ -143,13 +163,28 @@ export class SignIn {
     } catch (error) {
       if (error instanceof LifetimeEnded || attempt.signal.aborted) return null
       const problem = error instanceof SignInError ? error.problem : 'other'
-      this.#show({ step: problem === 'expired' ? 'phone' : from, name: this.#view.name, problem: PROBLEMS[problem] })
+      const detail = error instanceof SignInError ? error.detail : null
+      this.#show({
+        step: problem === 'expired' ? 'phone' : from,
+        name: this.#view.name,
+        sentTo: problem === 'expired' ? null : this.#view.sentTo,
+        problem: PROBLEMS[problem](detail),
+      })
       return null
     }
   }
 
   #show(next: Partial<SignInView>): void {
-    this.#view = { step: this.#view.step, name: null, problem: null, ...next, busy: false }
+    const { step, number, sentTo } = this.#view
+    this.#view = {
+      step,
+      name: null,
+      problem: null,
+      number,
+      sentTo: next.step && next.step !== 'code' ? null : sentTo,
+      ...next,
+      busy: false,
+    }
     this.#tell()
   }
 

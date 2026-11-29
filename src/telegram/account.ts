@@ -1,6 +1,6 @@
 import { LifetimeEnded, type Lifetime } from 'earshot'
 import { tl } from '@mtcute/core'
-import { SignInError, type Account, type SignInProblem, type Who } from '../messenger.ts'
+import { SignInError, type Account, type CodePlace, type SignInProblem, type Who } from '../messenger.ts'
 import { turns } from '../turns.ts'
 import type { SignedIn } from './messenger.ts'
 import { ANSWER_MS, answerWithin, signedOut } from './trouble.ts'
@@ -16,7 +16,7 @@ export interface UserLike {
 }
 
 export interface AuthClientLike {
-  sendCode(params: { phone: string; abortSignal: AbortSignal }): Promise<{ phoneCodeHash: string } | UserLike>
+  sendCode(params: { phone: string; abortSignal: AbortSignal }): Promise<{ phoneCodeHash: string; type: string } | UserLike>
   signIn(params: { phone: string; phoneCodeHash: string; phoneCode: string }): Promise<UserLike>
   checkPassword(password: string): Promise<UserLike>
   logOut(): Promise<unknown>
@@ -38,9 +38,25 @@ const PROBLEMS: [code: string, problem: SignInProblem][] = [
   ['PHONE_PASSWORD_FLOOD', 'wait'],
 ]
 
+const PLACES: Record<string, CodePlace> = {
+  app: 'app',
+  sms: 'sms',
+  sms_word: 'sms',
+  sms_phrase: 'sms',
+  call: 'call',
+  flash_call: 'call',
+  missed_call: 'call',
+  email: 'email',
+}
+
 function problemOf(error: unknown): SignInError {
   if (error instanceof SignInError) return error
-  for (const [code, problem] of PROBLEMS) if (tl.RpcError.is(error, code)) return new SignInError(problem)
+  for (const [code, problem] of PROBLEMS) {
+    if (!tl.RpcError.is(error, code)) continue
+    const seconds = problem === 'wait' && 'seconds' in error && typeof error.seconds === 'number' ? String(error.seconds) : null
+    return new SignInError(problem, seconds)
+  }
+  if (error instanceof tl.RpcError) return new SignInError('refused', error.text.replace(/[^A-Z0-9_]/g, '').slice(0, 40))
   return new SignInError('other')
 }
 
@@ -146,7 +162,7 @@ export function accountOver(life: Lifetime, client: AuthClientLike, place: Sessi
       return enter(me)
     },
     askCode: async (phone, signal) => {
-      let sent: { phoneCodeHash: string } | UserLike
+      let sent: { phoneCodeHash: string; type: string } | UserLike
       try {
         sent = await life.guard(within(abortSignal => client.sendCode({ phone, abortSignal }), signal))
       } catch (error) {
@@ -154,7 +170,7 @@ export function accountOver(life: Lifetime, client: AuthClientLike, place: Sessi
       }
       if (!('phoneCodeHash' in sent)) return life.guard(entered(sent, signal))
       pending = { phone, hash: sent.phoneCodeHash }
-      return 'code'
+      return { code: PLACES[sent.type] ?? 'other' }
     },
     giveCode: async (code, signal) => {
       if (!pending) throw new SignInError('expired')

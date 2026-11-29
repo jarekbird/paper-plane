@@ -30,9 +30,10 @@ export function startPhone(life: Lifetime, root: HTMLElement, parts: PhoneParts)
   privacy.append(element('h2', 'What leaves this phone'))
   for (const line of whatLeaves(parts.build)) privacy.append(element('h3', line.heading), element('p', line.text))
 
-  const field = (type: string, placeholder: string, autocomplete: AutoFill, numeric = false) => {
+  const field = (type: string, placeholder: string, autocomplete: AutoFill, numeric = false, value = '') => {
     const input = element('input')
     input.type = type
+    input.value = value
     input.placeholder = placeholder
     input.autocomplete = autocomplete
     if (numeric) input.inputMode = 'numeric'
@@ -76,36 +77,35 @@ export function startPhone(life: Lifetime, root: HTMLElement, parts: PhoneParts)
         plain(rows, 'Connect Google Calendar', busy, () => void connect.begin()),
       )
     if (step === 'code' && link) {
-      const shown = element('input')
-      shown.type = 'text'
-      shown.readOnly = true
-      shown.value = link
+      const shown = element('span', link)
       shown.className = 'link'
+      const said = element('p')
+      said.className = 'said'
       const copyLink = async () => {
-        shown.select()
-        const unable = 'Press and hold the link to copy it'
+        const unable = 'Could not copy. Press and hold the link to copy it.'
         if (!navigator.clipboard) {
-          copy.textContent = unable
+          said.textContent = unable
           return
         }
         try {
           await rows.guard(navigator.clipboard.writeText(link))
-          copy.textContent = 'Copied'
+          said.textContent = 'Copied. Now paste it in your browser.'
         } catch (error) {
-          if (!(error instanceof LifetimeEnded)) copy.textContent = unable
+          if (!(error instanceof LifetimeEnded)) said.textContent = unable
         }
       }
-      const copy = plain(rows, 'Copy link', false, () => void copyLink())
+      rows.listen(shown, 'click', () => void copyLink())
       parts.push(
         element(
           'p',
-          'Google sign-in cannot open inside the Even app. Copy this link and open it in your browser, on this phone or a computer.',
+          'Google sign-in cannot open inside the Even app. Tap the link to copy it, then paste it in your browser, on this phone or a computer.',
         ),
         shown,
-        copy,
-        element('p', 'Sign in at Google. The page then shows a code of six digits: type it here.'),
+        plain(rows, 'Copy link', false, () => void copyLink()),
+        said,
+        element('p', 'Sign in at Google. The page then shows six digits: type them here.'),
         form(rows, field('text', 'Code', 'one-time-code', true), 'Connect', busy, code => void connect.code(code)),
-        plain(rows, 'Cancel', busy, () => connect.cancel()),
+        plain(rows, 'Cancel', false, () => connect.cancel()),
       )
     }
     if (step === 'on')
@@ -126,7 +126,7 @@ export function startPhone(life: Lifetime, root: HTMLElement, parts: PhoneParts)
     accountRows.end()
     accountRows = life.child()
     const rows = accountRows
-    const { step, busy, problem, name } = signIn.view()
+    const { step, busy, problem, name, number, sentTo } = signIn.view()
     const parts: HTMLElement[] = [element('h2', 'Telegram')]
     if (problem) {
       const shown = element('p', problem)
@@ -139,23 +139,24 @@ export function startPhone(life: Lifetime, root: HTMLElement, parts: PhoneParts)
       parts.push(
         element(
           'p',
-          'Sign in to see your own chats. Your number, code and password go straight to Telegram, and the sign-in stays on this phone.',
+          'Sign in to see your own chats: type your number with its country code, like +1. Your number, code and password go straight to Telegram, and the sign-in stays on this phone.',
         ),
-        form(rows, field('tel', '+1 555 010 0199', 'tel'), 'Send code', busy, number => void signIn.phone(number)),
+        form(rows, field('tel', '+1 555 010 0199', 'tel', false, number), 'Send code', busy, typed => void signIn.phone(typed)),
+        ...(busy ? [element('p', 'Asking Telegram…')] : []),
       )
     }
     if (step === 'code') {
       parts.push(
-        element('p', 'Telegram sent you a code, in your Telegram app or by text message. Type it here.'),
+        element('p', `${sentTo ?? 'Telegram sent you a code.'} Type it here.`),
         form(rows, field('text', 'Code', 'one-time-code', true), 'Sign in', busy, code => void signIn.code(code)),
-        plain(rows, 'Use another number', busy, () => signIn.another()),
+        plain(rows, 'Use another number', false, () => signIn.another()),
       )
     }
     if (step === 'password') {
       parts.push(
         element('p', 'This account has a password as a second step. Type it here.'),
         form(rows, field('password', 'Password', 'current-password'), 'Sign in', busy, password => void signIn.password(password)),
-        plain(rows, 'Use another number', busy, () => signIn.another()),
+        plain(rows, 'Use another number', false, () => signIn.another()),
       )
     }
     if (step === 'in')

@@ -6,12 +6,16 @@
     <title>Paper Plane</title>
     <style>
       :root {
-        color-scheme: light dark;
+        color-scheme: light;
+        background: #fff;
+        color: #111;
         font:
           16px/1.4 system-ui,
           sans-serif;
       }
       body {
+        background: #fff;
+        color: #111;
         margin: 24px;
         max-width: 460px;
       }
@@ -58,6 +62,7 @@
       }
       input[type='text'] {
         flex: 1;
+        min-width: 0;
         font: inherit;
         padding: 8px;
       }
@@ -68,13 +73,25 @@
       input[type='tel'],
       input[type='password'] {
         flex: 1;
+        min-width: 0;
         font: inherit;
         padding: 8px;
       }
-      input.link {
-        box-sizing: border-box;
-        width: 100%;
+      .link {
+        display: block;
         margin: 8px 0;
+        color: #0645ad;
+        text-decoration: underline;
+        word-break: break-all;
+        -webkit-user-select: all;
+        user-select: all;
+        cursor: pointer;
+      }
+      form + button {
+        margin-top: 12px;
+      }
+      .said:empty {
+        display: none;
       }
       .problem {
         font-weight: 600;

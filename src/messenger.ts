@@ -58,15 +58,23 @@ export class TroubleError extends Error {
   }
 }
 
-export type SignInProblem = 'phone' | 'code' | 'expired' | 'password' | 'wait' | 'other'
+export type SignInProblem = 'phone' | 'code' | 'expired' | 'password' | 'wait' | 'refused' | 'other'
 
 export class SignInError extends Error {
   readonly problem: SignInProblem
+  readonly detail: string | null
 
-  constructor(problem: SignInProblem) {
+  constructor(problem: SignInProblem, detail: string | null = null) {
     super(problem)
     this.problem = problem
+    this.detail = detail
   }
+}
+
+export type CodePlace = 'app' | 'sms' | 'call' | 'email' | 'other'
+
+export interface CodeSent {
+  code: CodePlace
 }
 
 export interface Who {
@@ -77,7 +85,7 @@ export interface Who {
 export interface Account {
   known(): Promise<boolean>
   restore(): Promise<Who | null>
-  askCode(phone: string, signal: AbortSignal): Promise<Who | 'code'>
+  askCode(phone: string, signal: AbortSignal): Promise<Who | CodeSent>
   giveCode(code: string, signal: AbortSignal): Promise<Who | 'password'>
   givePassword(password: string, signal: AbortSignal): Promise<Who>
   signOut(): Promise<'told' | 'untold'>

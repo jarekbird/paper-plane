@@ -1,7 +1,7 @@
 import { Lifetime } from 'earshot'
 import { describe, expect, it } from 'vitest'
 import { DEMO_CODE, DEMO_PASSWORD, DEMO_WHO, demoAccount, type DemoSession } from '../demo/account.ts'
-import type { Account, Who } from '../messenger.ts'
+import { SignInError, type Account, type Who } from '../messenger.ts'
 import { SignIn } from './signin.ts'
 
 const PHONE = '+1 555 010 0199'
@@ -21,7 +21,7 @@ describe('signing in on the phone', () => {
     const { signIn } = world()
     expect(signIn.view().step).toBe('checking')
     expect(await signIn.start()).toBeNull()
-    expect(signIn.view()).toEqual({ step: 'phone', busy: false, problem: null, name: null })
+    expect(signIn.view()).toMatchObject({ step: 'phone', busy: false, problem: null, name: null })
   })
 
   it('goes from the number to the code to signed in, and says who', async () => {
@@ -30,7 +30,7 @@ describe('signing in on the phone', () => {
     await signIn.phone(PHONE)
     expect(signIn.view().step).toBe('code')
     await signIn.code(DEMO_CODE)
-    expect(signIn.view()).toEqual({ step: 'in', busy: false, problem: null, name: DEMO_NAME })
+    expect(signIn.view()).toMatchObject({ step: 'in', busy: false, problem: null, name: DEMO_NAME })
     expect(changes).toEqual([DEMO_WHO])
   })
 
@@ -38,7 +38,7 @@ describe('signing in on the phone', () => {
     const { signIn, changes } = world({ wrap: account => ({ ...account, askCode: async () => DEMO_WHO }) })
     await signIn.start()
     await signIn.phone(PHONE)
-    expect(signIn.view()).toEqual({ step: 'in', busy: false, problem: null, name: DEMO_NAME })
+    expect(signIn.view()).toMatchObject({ step: 'in', busy: false, problem: null, name: DEMO_NAME })
     expect(changes).toEqual([DEMO_WHO])
   })
 
@@ -98,6 +98,48 @@ describe('signing in on the phone', () => {
     expect(signIn.view()).toMatchObject({ step: 'phone', problem: 'Could not reach Telegram. Try again.' })
   })
 
+  it('says where Telegram sent the code (measured on the G2: no code was found, and the page named no place)', async () => {
+    const { signIn } = world({
+      wrap: account => ({
+        ...account,
+        askCode: async () => ({ code: 'sms' }),
+        giveCode: async () => Promise.reject(new SignInError('code')),
+      }),
+    })
+    await signIn.start()
+    await signIn.phone(PHONE)
+    expect(signIn.view()).toMatchObject({ step: 'code', sentTo: 'Telegram texted the code to your phone.' })
+    await signIn.code('00000')
+    expect(signIn.view()).toMatchObject({
+      step: 'code',
+      problem: 'That code is not right.',
+      sentTo: 'Telegram texted the code to your phone.',
+    })
+  })
+
+  it('keeps the number typed when Telegram refuses it, so the user only fixes it', async () => {
+    const { signIn } = world()
+    await signIn.start()
+    await signIn.phone(' 5550100 ')
+    expect(signIn.view()).toMatchObject({
+      step: 'phone',
+      number: '5550100',
+      problem: 'Check the number. It needs its country code, like +1.',
+    })
+  })
+
+  it("names Telegram's refusal by its code, and how long Telegram asks to wait", async () => {
+    const refusing = (error: SignInError) => world({ wrap: account => ({ ...account, askCode: async () => Promise.reject(error) }) }).signIn
+    const refused = refusing(new SignInError('refused', 'API_ID_INVALID'))
+    await refused.start()
+    await refused.phone(PHONE)
+    expect(refused.view().problem).toBe('Telegram refused this sign-in (API_ID_INVALID).')
+    const waiting = refusing(new SignInError('wait', '7200'))
+    await waiting.start()
+    await waiting.phone(PHONE)
+    expect(waiting.view().problem).toBe('Telegram asks you to wait 2 hours before trying again.')
+  })
+
   it('takes one answer at a time: a second press while Telegram is asked does nothing', async () => {
     let asked = 0
     const { signIn } = world({
@@ -133,7 +175,7 @@ describe('signing in on the phone', () => {
     await signIn.phone(PHONE)
     const checking = signIn.code(DEMO_CODE)
     signIn.another()
-    expect(signIn.view()).toEqual({ step: 'phone', busy: false, problem: null, name: null })
+    expect(signIn.view()).toMatchObject({ step: 'phone', busy: false, problem: null, name: null })
     release()
     await checking
     expect(signIn.view().step).toBe('phone')
@@ -158,7 +200,7 @@ describe('signing in on the phone', () => {
     signIn.another()
     release()
     await checking
-    expect(signIn.view()).toEqual({
+    expect(signIn.view()).toMatchObject({
       step: 'in',
       busy: false,
       name: DEMO_NAME,
@@ -297,7 +339,12 @@ describe('a sign-in ended from another device', () => {
     const { account, signIn, changes } = ended()
     await signIn.start(true)
     account.endElsewhere()
-    expect(signIn.view()).toEqual({ step: 'phone', busy: false, problem: 'Your Telegram sign-in has ended. Sign in again.', name: null })
+    expect(signIn.view()).toMatchObject({
+      step: 'phone',
+      busy: false,
+      problem: 'Your Telegram sign-in has ended. Sign in again.',
+      name: null,
+    })
     expect(changes).toEqual([[null, true]])
   })
 
@@ -317,7 +364,7 @@ describe('a sign-in ended from another device', () => {
     const leaving = signIn.signOut()
     account.endElsewhere()
     await leaving
-    expect(signIn.view()).toEqual({ step: 'phone', busy: false, problem: null, name: null })
+    expect(signIn.view()).toMatchObject({ step: 'phone', busy: false, problem: null, name: null })
     expect(changes).toEqual([[null, false]])
   })
 

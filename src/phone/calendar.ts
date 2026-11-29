@@ -11,7 +11,8 @@ export interface ConnectView {
 }
 
 const WRONG_CODE = 'That code is not right, or it is more than five minutes old. Start again.'
-const NOT_REACHED = 'Could not reach the relay. Try again.'
+const NOT_REACHED = "Could not reach Paper Plane's server. Try again."
+const SIX_DIGITS = 'Type the six digits from the Google page.'
 const NOT_UNDONE =
   'Google Calendar is connected: the connection you left could not be undone, and Google could not be told. Disconnect if you did not mean to.'
 const NOT_DISCONNECTED = 'Could not disconnect on this phone. Try again.'
@@ -67,6 +68,7 @@ export class Connect {
   async code(typed: string): Promise<void> {
     if (this.#view.step !== 'code' || this.#view.busy) return
     const link = this.#view.link
+    if (typed.replace(/\D/g, '').length !== 6) return this.#show({ step: 'code', link, problem: SIX_DIGITS })
     const attempt = this.#busy()
     try {
       const connected = await this.#life.guard(this.#account.finish(typed, attempt.signal))
