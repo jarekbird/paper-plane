@@ -1,18 +1,19 @@
 # Submission
 
-Roadmap 17. A draft: nothing here is filed until Jarek says so. Due **29 November 2026, 12:59 Mountain** (23:59
-Dubai), on DoraHacks, as `jarekbird`. The terms are in `docs/hackathon.md`.
+Roadmap 17. Filed on 29 November 2026, on Jarek's word, about three hours before it was due (12:59 Mountain, 23:59
+Dubai): <https://dorahacks.io/build/52543>, on DoraHacks, as `jarekbird`, in the tracks Messaging & News and AI
+Assistants & Work. What follows is what was filed. The terms are in `docs/hackathon.md`.
 
 ## What goes in
 
 | Asked for | Where it is | State |
 | --- | --- | --- |
 | Public repository | <https://github.com/jarekbird/paper-plane> | there |
-| README with setup, and what existed before 23 November | `README.md` | there; last pass before filing |
+| README with setup, and what existed before 23 November | `README.md` | there |
 | Demo video, up to 3 minutes; DoraHacks takes it as a link | <https://youtu.be/5jNidAwwSrk>: 2 minutes 55 seconds, unlisted; how it was made is below | there |
-| Short description: the problem, who it is for, how it works, the track | below | draft |
+| Short description: the problem, who it is for, how it works, the track | below | filed |
 | Packed `.ehpk` (optional) | `npm run pack`; the beta on the Even Hub | 0.3.8 is on beta |
-| Up to five feature requests for the APIs used (optional) | below | draft |
+| Up to five feature requests for the APIs used (optional) | below | filed, in the description |
 
 ## Description
 
@@ -124,7 +125,7 @@ Not in it: real glasses, signing in, Chat summaries and Google sign-in.
 
 ## Feature requests (optional, up to five)
 
-Drafts from this build week, for Jarek to pick from:
+From this build week, filed with the description:
 
 1. **Even Hub: a way to test voice in CI.** The simulator needs a sound device to record a hold, so a headless run
    cannot exercise the microphone path without a fake one.
