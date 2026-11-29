@@ -47,8 +47,7 @@ kept nowhere. No model sends a message: a reply goes only when you tap it.
   when the app closes or drafts are made for another message. A message that Telegram is set to delete by itself
   is never drafted for.
 - A draft is a model's guess at an answer to words that someone else wrote, and those words can try to steer it.
-  So drafts come after the fixed answers, a draft that repeats what the message dictated is dropped, and nothing is
-  sent until you tap the exact text. Read a draft before you tap it.
+  So drafts come after the fixed answers, a draft of three words or more that only repeats words of the message is dropped, and nothing is sent until you tap the exact text. Read a draft before you tap it.
 - What is summarised: the newest message of each chat on your glasses as it arrives, and the messages of a chat
   when you open it, with the names of who wrote them. The summariser is `mistralai/mistral-nemo`; the model that
   picks the chat is the navigator. Both are reached through the relay, which keeps nothing.
