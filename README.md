@@ -47,7 +47,7 @@ leaves the phone, in plain words: [PRIVACY.md](PRIVACY.md), and the same on the 
 
 ### State
 
-As filed, 29 November. The beta on the Even Hub is 0.3.7.
+As filed, 29 November. The beta on the Even Hub is 0.3.8.
 
 - **On real glasses (28 and 29 November), on the author's Even G2 and phone, with his own Telegram account:**
   signing in on the phone page with his number and the code Telegram sent; reading a chat; a reply by voice (hold,
