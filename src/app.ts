@@ -3,7 +3,7 @@ import { Agenda, type Diary } from './agenda.ts'
 import { startGlasses, startWaiting, type Hearing } from './glasses/app.ts'
 import type { Display } from './glasses/display.ts'
 import { Inbox } from './inbox.ts'
-import type { Account, Calendar, CalendarAccount, Messenger, Who, Writer } from './messenger.ts'
+import { MOST_CHATS, type Account, type Calendar, type CalendarAccount, type Messenger, type Who, type Writer } from './messenger.ts'
 import { Connect } from './phone/calendar.ts'
 import type { PhoneParts } from './phone/page.ts'
 import type { Build } from './phone/privacy.ts'
@@ -34,8 +34,8 @@ export interface App {
 }
 
 const NOTES = {
-  sample: 'These are sample chats. Pick the ones you want on your glasses.',
-  telegram: 'Pick the chats you want on your glasses.',
+  sample: 'These are sample chats. Tick the ones you want on your glasses. With none ticked, the glasses show them all.',
+  telegram: `Tick the chats you want on your glasses. With none ticked, the glasses show them all. Paper Plane reads the first ${MOST_CHATS} chats of your Telegram list.`,
   connecting: 'Connecting to Telegram…',
   offline: UNREACHABLE,
 }

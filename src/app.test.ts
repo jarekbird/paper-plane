@@ -12,7 +12,7 @@ import type { Account, Who } from './messenger.ts'
 const settle = (ms = 500) => vi.advanceTimersByTimeAsync(ms)
 const SAMPLE_HOME = ['Sample chats', '> Anna (2)', '@ Launch crew (1)', 'Glasses news']
 const OFFLINE = ['Paper Plane', 'Cannot reach Telegram', 'Tap to try again']
-const NO_PICKS = ['Paper Plane', 'Pick your chats on the phone']
+const OWN_HOME = ['Paper Plane', '> Anna (2)', '@ Launch crew (1)', 'Glasses news', 'Sam']
 const CONNECTING = ['Paper Plane', 'Connecting to Telegram…']
 
 interface Options {
@@ -69,11 +69,11 @@ describe('which account the glasses show', () => {
     expect(fake.lines()).toEqual(SAMPLE_HOME)
   })
 
-  it('is the user’s own after sign-in, where nothing is picked yet', async () => {
+  it('is the user’s own after sign-in: every chat, since nothing is picked yet', async () => {
     const { app, fake, signIn } = await world()
     await signIn()
     expect(app.scope()).toBe('telegram')
-    expect(fake.lines()).toEqual(NO_PICKS)
+    expect(fake.lines()).toEqual(OWN_HOME)
   })
 
   it('keeps the user’s picks for the next launch, apart from the sample account’s', async () => {
@@ -97,7 +97,7 @@ describe('which account the glasses show', () => {
     await settle()
     const second = await world({ signedIn: true, store: first.store, who: { id: 'someone-else', name: 'Someone else' } })
     expect(second.app.scope()).toBe('telegram')
-    expect(second.fake.lines()).toEqual(NO_PICKS)
+    expect(second.fake.lines()).toEqual(OWN_HOME)
   })
 
   it('goes back to the sample account on sign-out, and the sign-in is gone', async () => {
@@ -115,7 +115,7 @@ describe('which account the glasses show', () => {
     await signIn()
     sample.arrive('anna', 'Anna', 'Still there?')
     await settle()
-    expect(fake.lines()).toEqual(NO_PICKS)
+    expect(fake.lines()).toEqual(OWN_HOME)
   })
 
   it('has no sign-in at all in a build without Telegram', async () => {
@@ -148,7 +148,7 @@ describe('at launch, while Telegram has not answered yet', () => {
     telegram.answer()
     await settle()
     expect(app.scope()).toBe('telegram')
-    expect(fake.lines()).toEqual(NO_PICKS)
+    expect(fake.lines()).toEqual(OWN_HOME)
   })
 
   it('shows a new user the sample chats at once', async () => {
@@ -191,7 +191,7 @@ describe('at launch, while Telegram has not answered yet', () => {
     made.fake.tap()
     await settle()
     expect(made.app.scope()).toBe('telegram')
-    expect(made.fake.lines()).toEqual(NO_PICKS)
+    expect(made.fake.lines()).toEqual(OWN_HOME)
   })
 
   it('shows the user’s chats when the phone page’s "Try again" gets through', async () => {
@@ -209,7 +209,7 @@ describe('at launch, while Telegram has not answered yet', () => {
     online = true
     await made.app.signIn!.retry()
     await settle()
-    expect(made.fake.lines()).toEqual(NO_PICKS)
+    expect(made.fake.lines()).toEqual(OWN_HOME)
   })
 
   it('goes to the sample chats when a tap on "try again" gets through and the sign-in turns out to be gone', async () => {
@@ -315,7 +315,7 @@ describe('the calendar', () => {
   it('A8: is not on the glasses with the user’s own chats until Google is connected', async () => {
     const made = await world({ signedIn: true, calendar: 'not connected' })
     expect(made.app.scope()).toBe('telegram')
-    expect(made.fake.lines()).toEqual(NO_PICKS)
+    expect(made.fake.lines()).toEqual(OWN_HOME)
   })
 
   it('comes onto the glasses when the user connects Google on the phone, and goes when they disconnect', async () => {
@@ -324,7 +324,7 @@ describe('the calendar', () => {
     expect(made.fake.lines()[0]).toMatch(/^Next: .* Design review$/)
     await made.app.connect!.disconnect()
     await settle()
-    expect(made.fake.lines()).toEqual(NO_PICKS)
+    expect(made.fake.lines()).toEqual(OWN_HOME)
   })
 
   it('still says the chats are samples when Google is connected and Telegram is not', async () => {

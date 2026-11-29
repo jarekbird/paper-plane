@@ -1,7 +1,7 @@
 import { LifetimeEnded, type Lifetime } from 'earshot'
 import type { Inbox } from '../inbox.ts'
 import type { Phrases } from '../phrases.ts'
-import { folderRows, pickRows, setPicked } from './model.ts'
+import { folderRows, pickRows, setPicked, strandedNote } from './model.ts'
 import { dialOf, numberGiven, numberHint, regionOf, typedNumber } from './number.ts'
 import { whatLeaves, type Build } from './privacy.ts'
 import type { Connect } from './calendar.ts'
@@ -213,8 +213,12 @@ export function startPhone(life: Lifetime, root: HTMLElement, parts: PhoneParts)
           void setPicked(inbox, chat.id, picked)
         }),
       )
+    const stranded = strandedNote(inbox)
+    const told = element('p', stranded ?? '')
+    told.className = 'problem'
     chats.replaceChildren(
       element('h2', 'Chats on your glasses'),
+      ...(stranded ? [told, plain(chatRows, 'Show every chat', false, () => void inbox.pick([]))] : []),
       ...(folders.childElementCount
         ? [
             element('p', 'A whole Telegram folder: every chat in it, also ones you add to it later.'),

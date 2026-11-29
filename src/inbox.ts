@@ -14,6 +14,7 @@ export class Inbox {
   #loading: Promise<void> | null = null
   #again = false
   #problem: string | null = null
+  #loaded = false
 
   constructor(life: Lifetime, messenger: Messenger, store: Store, owner = 'sample') {
     this.#life = life
@@ -31,18 +32,26 @@ export class Inbox {
     return this.#problem
   }
 
+  get empty(): 'loading' | 'none' | 'unpicked' {
+    if (!this.#loaded) return 'loading'
+    return this.#chats.length ? 'unpicked' : 'none'
+  }
+
   all(): readonly Chat[] {
     return this.#chats
   }
 
   picks(): readonly string[] {
-    return this.#picks ?? []
+    return (this.#picks ?? []).filter(pick => pick !== GONE)
   }
 
   picked(): Chat[] {
     const picks = this.picks()
-    const picked = this.#chats.filter(chat => picks.includes(chat.id) || chat.folders.some(folder => picks.includes(folderPick(folder))))
-    return [...picked.filter(hasNew), ...picked.filter(chat => !hasNew(chat))]
+    return ordered(this.#chats.filter(chat => picks.includes(chat.id) || chat.folders.some(folder => picks.includes(folderPick(folder)))))
+  }
+
+  shown(): Chat[] {
+    return this.#picks?.length ? this.picked() : ordered(this.#chats)
   }
 
   folders(): { folder: Folder; chats: number }[] {
@@ -94,6 +103,7 @@ export class Inbox {
       this.#chats = chats
       this.#folders = folders
       this.#problem = null
+      this.#loaded = true
     } catch (error) {
       if (error instanceof LifetimeEnded) return
       this.#problem = troubleWords(error, 'Telegram is not answering')
@@ -103,8 +113,8 @@ export class Inbox {
     const picks = this.#picks ?? []
     const kept = picks.filter(pick => !pick.startsWith(FOLDER) || this.#folders.some(folder => folderPick(folder) === pick))
     if (kept.length !== picks.length) {
-      this.#picks = kept
-      void this.#store.set(this.#key, JSON.stringify(kept)).catch(() => {})
+      this.#picks = kept.length ? kept : [GONE]
+      void this.#store.set(this.#key, JSON.stringify(this.#picks)).catch(() => {})
     }
     this.#tell()
   }
@@ -115,6 +125,11 @@ export class Inbox {
 }
 
 export const hasNew = (chat: Chat): boolean => chat.unread > 0 || chat.mentions > 0
+
+const newestFirst = (chats: readonly Chat[]) => chats.toSorted((one, other) => (other.last?.at ?? 0) - (one.last?.at ?? 0))
+const ordered = (chats: readonly Chat[]) => [...newestFirst(chats.filter(hasNew)), ...newestFirst(chats.filter(chat => !hasNew(chat)))]
+
+const GONE = 'gone:'
 
 const FOLDER = 'folder:'
 

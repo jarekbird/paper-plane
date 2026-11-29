@@ -70,9 +70,13 @@ libphonenumber-js, which carries its table of countries in the bundle and connec
 the country code of the phone's region, read from the web view's languages; digits without a plus get that code,
 unless they already start with it. With a plus the digits are only grouped, never changed.
 
-What reaches the glasses is what the user picked on the phone: single chats, or a whole Telegram folder. A service
+What reaches the glasses is every chat of the account until the user picks some on the phone, single chats or a
+whole Telegram folder; from then on only the picks (`Inbox.shown`). A service reads the first `MOST_CHATS` chats of
+Telegram's list, and the phone page says that number. A service
 lists the account's folders (`Messenger.folders`) and says for each chat which of them it is in; `src/inbox.ts`
-keeps a folder pick by the folder's id and name, and forgets it when the account no longer lists that folder.
+keeps a folder pick by the folder's id and name, and forgets it when the account no longer lists that folder. A
+list that was narrowed never widens by itself: when the last pick is forgotten that way the glasses show no chat,
+and the phone page says so and offers every chat, until the user chooses.
 
 The calendar is a second service behind `src/messenger.ts`: `Calendar` (the next meeting, add one, take one
 back) and `CalendarAccount` (connect, disconnect). `src/google` asks Google's calendar itself; only the sign-in
