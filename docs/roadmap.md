@@ -36,7 +36,7 @@ bot or a server the user hosts. Paper Plane stands out by:
 | 14  | Privacy screen: what leaves the phone, in plain words                                                      | built                    |
 | 15  | Trouble handled: no connection, Telegram asking to wait, signed out elsewhere                              | built; no connection run on Telegram |
 | 16  | Sample account for judges, no sign-in                                                                      | built                    |
-| 17  | Submission: `.ehpk`, Even Hub beta, README, a 3-minute video on real glasses                               | beta 0.3.6: Telegram, voice, Calendar |
+| 17  | Submission: `.ehpk`, Even Hub beta, README, a 3-minute video on real glasses                               | beta 0.3.7: Telegram, voice, Calendar |
 | 18  | Chat summaries, off by default: ask for a chat by what it is about (as t3-g2's Thread summaries)           | built, on samples        |
 
 Order: 1 to 9 first, then 10, 11, 12, 13. 14 to 17 run alongside.
