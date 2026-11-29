@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dialOf, numberGiven, regionOf, typedNumber } from './number.ts'
+import { dialOf, numberGiven, numberHint, regionOf, typedNumber } from './number.ts'
 
 const typed = (text: string, region: Parameters<typeof typedNumber>[2] = null) => typedNumber(text, text.length, region).text
 
@@ -71,6 +71,12 @@ describe('a phone number as it is typed', () => {
     expect(typed('555+1 555 010 0199', 'US')).toBe('+1 555 010 0199')
   })
 
+  it('starts over at a plus typed after the untouched country code, so a number typed whole comes out as one pasted whole', () => {
+    expect(keyed(dialOf('US'), '+15550100199', 'US').slice(0, 3)).toEqual(['+', '+1', '+1 5'])
+    expect(keyed(dialOf('US'), '+15550100199', 'US').at(-1)).toBe('+1 555 010 0199')
+    expect(keyed(dialOf('US'), '+447700900123', 'US').at(-1)).toBe('+44 7700 900123')
+  })
+
   it('loses letters, a plus hit by mistake and digits in another script, never a digit', () => {
     expect(typed('+1 call 555')).toBe('+1 555')
     expect(typed('+1 555+')).toBe('+1 555')
@@ -92,6 +98,12 @@ describe('the caret in a phone number', () => {
 
   it('steps over a deleted space, so the next backspace takes the digit before it', () => {
     expect(typedNumber('+1 555010', 6, null)).toEqual({ text: '+1 555 010', caret: 6 })
+  })
+
+  it('steps past a space deleted forwards, so the next forward delete takes the digit after it', () => {
+    expect(typedNumber('+1 555010 0199', 6, null, true)).toEqual({ text: '+1 555 010 0199', caret: 7 })
+    expect(typedNumber('+1 555 10 0199', 7, null, true)).toEqual({ text: '+1 555 100 199', caret: 7 })
+    expect(typedNumber('+1 555 010 019', 14, null, true)).toEqual({ text: '+1 555 010 019', caret: 14 })
   })
 
   it('follows a digit typed in the middle', () => {
@@ -137,5 +149,16 @@ describe('the number given to Telegram', () => {
     expect(numberGiven('+1', 'US')).toBe('')
     expect(numberGiven('+1 ', 'US')).toBe('')
     expect(numberGiven('+44', 'US')).toBe('+44')
+  })
+})
+
+describe('what the page asks for', () => {
+  it('is the number after the country code already in the box, and says the code can be changed', () => {
+    expect(numberHint('US')).toBe('type your number after the +1, or change the +1 if your country code is another.')
+    expect(numberHint('GB')).toBe('type your number after the +44, or change the +44 if your country code is another.')
+  })
+
+  it('is the number with its country code when the box starts empty', () => {
+    expect(numberHint(null)).toBe('type your number with its country code, like +1.')
   })
 })
