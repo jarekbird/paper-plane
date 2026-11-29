@@ -159,7 +159,8 @@ The hackathon asks for this. Everything in `src/` was written during the build w
 
 - [Earshot](https://github.com/jarekbird/earshot) (MIT, by the same author), pinned at `v0.0.63`: screens, touch,
   hold-to-talk and the voice navigator.
-- The Even Hub SDK, simulator and CLI, and [mtcute](https://mtcute.dev) for Telegram's protocol.
+- The Even Hub SDK, simulator and CLI, [mtcute](https://mtcute.dev) for Telegram's protocol, and
+  [libphonenumber-js](https://gitlab.com/catamphetamine/libphonenumber-js) to group a phone number as it is typed.
 - The development framework (`CLAUDE.md`, `eslint/`, `scripts/`, `.claude/skills`, the test map): its structure and
   lint rules are ported from the author's earlier G2 apps and adapted to this one.
 

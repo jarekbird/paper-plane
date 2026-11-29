@@ -2,6 +2,7 @@ import { LifetimeEnded, type Lifetime } from 'earshot'
 import type { Inbox } from '../inbox.ts'
 import type { Phrases } from '../phrases.ts'
 import { folderRows, pickRows, setPicked } from './model.ts'
+import { dialOf, numberGiven, regionOf, typedNumber } from './number.ts'
 import { whatLeaves, type Build } from './privacy.ts'
 import type { Connect } from './calendar.ts'
 import type { SignIn } from './signin.ts'
@@ -23,6 +24,7 @@ const element = <K extends keyof HTMLElementTagNameMap>(tag: K, text?: string): 
 
 export function startPhone(life: Lifetime, root: HTMLElement, parts: PhoneParts): void {
   const { phrases, signIn, note } = parts
+  const region = regionOf(navigator.languages)
   const account = element('section')
   let accountRows = life.child()
   const privacy = element('section')
@@ -136,12 +138,18 @@ export function startPhone(life: Lifetime, root: HTMLElement, parts: PhoneParts)
     if (step === 'checking') parts.push(element('p', 'Checking your sign-in…'))
     if (step === 'offline') parts.push(plain(rows, 'Try again', busy, () => void signIn.retry()))
     if (step === 'phone') {
+      const input = field('tel', '+1 555 010 0199', 'tel', false, number || dialOf(region))
+      rows.listen(input, 'input', () => {
+        const typed = typedNumber(input.value, input.selectionStart ?? input.value.length, region)
+        input.value = typed.text
+        input.setSelectionRange(typed.caret, typed.caret)
+      })
       parts.push(
         element(
           'p',
           'Sign in to see your own chats: type your number with its country code, like +1. Your number, code and password go straight to Telegram, and the sign-in stays on this phone.',
         ),
-        form(rows, field('tel', '+1 555 010 0199', 'tel', false, number), 'Send code', busy, typed => void signIn.phone(typed)),
+        form(rows, input, 'Send code', busy, typed => void signIn.phone(numberGiven(typed, region))),
         ...(busy ? [element('p', 'Asking Telegram…')] : []),
       )
     }
