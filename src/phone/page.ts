@@ -3,15 +3,17 @@ import type { Inbox } from '../inbox.ts'
 import type { Phrases } from '../phrases.ts'
 import { folderRows, pickRows, setPicked, strandedNote } from './model.ts'
 import { dialOf, numberGiven, numberHint, regionOf, typedNumber } from './number.ts'
-import { whatLeaves, type Build } from './privacy.ts'
+import { SUMMARIES_OFFER, whatLeaves, type Build } from './privacy.ts'
 import type { Connect } from './calendar.ts'
 import type { SignIn } from './signin.ts'
+import type { ChatSummaries } from '../summaries.ts'
 
 export interface PhoneParts {
   inbox: Inbox | null
   phrases: Phrases
   signIn: SignIn | null
   connect?: Connect | null
+  summaries?: ChatSummaries | null
   note: string
   build: Build
 }
@@ -121,6 +123,39 @@ export function startPhone(life: Lifetime, root: HTMLElement, parts: PhoneParts)
   if (connect) {
     life.own(connect.onChange(() => drawCalendar(connect)))
     drawCalendar(connect)
+  }
+
+  const topics = element('section')
+  let topicRows = life.child()
+  const drawTopics = (summaries: ChatSummaries) => {
+    topicRows.end()
+    topicRows = life.child()
+    const rows = topicRows
+    const problem = summaries.problem
+    const told = element('p', problem ?? '')
+    told.className = 'problem'
+    const box = element('input')
+    box.type = 'checkbox'
+    box.checked = summaries.on
+    box.disabled = problem !== null || !summaries.ready
+    rows.listen(box, 'change', () => void summaries.turn(box.checked).catch(() => {}))
+    const label = element('label')
+    label.append(box, element('span', 'Chat summaries'), element('small', summaries.on ? 'On' : 'Off'))
+    const item = element('li')
+    item.append(label)
+    const list = element('ul')
+    list.append(item)
+    topics.replaceChildren(
+      element('h2', 'Chat summaries'),
+      ...(problem ? [told, plain(rows, 'Try again', false, () => void summaries.turn(false).catch(() => {}))] : []),
+      element('p', SUMMARIES_OFFER),
+      list,
+    )
+  }
+  const summaries = parts.summaries
+  if (summaries) {
+    life.own(summaries.onChange(() => drawTopics(summaries)))
+    drawTopics(summaries)
   }
 
   const drawAccount = () => {
@@ -263,7 +298,16 @@ export function startPhone(life: Lifetime, root: HTMLElement, parts: PhoneParts)
     )
   }
 
-  root.replaceChildren(element('h1', 'Paper Plane'), account, ...(connect ? [calendar] : []), element('p', note), chats, answers, privacy)
+  root.replaceChildren(
+    element('h1', 'Paper Plane'),
+    account,
+    ...(connect ? [calendar] : []),
+    element('p', note),
+    chats,
+    ...(summaries ? [topics] : []),
+    answers,
+    privacy,
+  )
   life.own(inbox.onChange(drawChats))
   life.own(phrases.onChange(drawAnswers))
   drawChats()

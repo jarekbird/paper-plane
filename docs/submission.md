@@ -45,8 +45,9 @@ stove, in a meeting, on a bike.
 
 - It is a real Telegram client, signed in as you, running on your phone. No bot, and no server to host: install,
   sign in, done.
-- No AI model ever reads your chats. AI turns what *you say* into a message; a chat said by name is matched on
-  the phone.
+- No AI model reads your chats unless you turn that on. AI turns what *you say* into a message, and a chat said
+  by name is matched on the phone. Chat summaries, off by default, let you ask for a chat by what it is about; no
+  model ever writes a message from what it read.
 - Nothing is sent on a model's word: every message, and every calendar entry, shows its exact text and where it
   goes, and only your tap sends it.
 - Telegram and Google in one flow, with no server in between: the phone asks Google's calendar itself, and the
@@ -90,7 +91,7 @@ Before filming:
 | 0:10–0:25 | Glasses: the list of picked chats, one with (2); the top line says "Next: 11 AM Design review" (your own next meeting, at its time). | Tap. The chat opens, newest message first. | "Paper Plane puts the Telegram chats I pick on my Even G2, under my next meeting. One tap, and I am reading." |
 | 0:25–0:45 | Glasses: Sam's chat, then "To Sam / Almost there, save me a seat / Tap to send", then "Sent. Tap to undo". | Hold, say "Almost there, save me a seat", let go, tap. | "To answer I hold and speak. I see my exact words before anything goes, and one tap sends them." |
 | 0:45–1:05 | Glasses: Anna's "I can do 12:30 at the usual place.", then the reply with "Calendar: Today 12:30 to 1:30 PM, Anna" (the day and time the message names), then "Sent and added. Tap to undo". | Hold, say "See you there". Open the menu, choose "Send and add". | "She names a time. My answer goes to Telegram and the meeting to my Google Calendar: both shown first, and one undo takes back both." |
-| 1:05–1:20 | Glasses: "Writing it out…", then the full message. | In a chat, hold, say "tell her yes and ask where", check, tap. | "If I say less, it writes more. It only ever works on what I say: no model reads my chats." |
+| 1:05–1:20 | Glasses: "Writing it out…", then the full message. | In a chat, hold, say "tell her yes and ask where", check, tap. | "If I say less, it writes more. It only ever works on what I say: no model reads my chats unless I turn that on." |
 | 1:20–1:32 | Glasses: the three short answers. | Tap the chat, swipe to a phrase, tap. | "No time to talk: Yes, No, or my own phrases, in two taps." |
 | 1:32–1:57 | Glasses: the list, then a draft to Sam; then a chat, then "Like: the top message from someone else? Tap to confirm". | From the list, hold: "message Sam the demo moved to four". Tap. In a chat, hold: "like that". Tap. Hold: "go home". | "And everything works by voice, from any screen. Message someone by name. Like a message. Go home." |
 | 1:57–2:10 | Phone: Telegram's chat list with the draft in it. | In a chat, say a reply, then menu > Keep for later. Show the phone. | "Not ready to send? Keep it. It is the chat's draft in Telegram, waiting on my phone." |

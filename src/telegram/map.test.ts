@@ -32,6 +32,12 @@ describe('what Telegram says, as the app reads it', () => {
     })
   })
 
+  it('marks a message that Telegram will delete by itself, and no other', () => {
+    expect(toMessage(message({ ttlPeriod: 86_400 })).fleeting).toBe(true)
+    expect('fleeting' in toMessage(message({ ttlPeriod: null }))).toBe(false)
+    expect('fleeting' in toMessage(message())).toBe(false)
+  })
+
   it('takes a note in Saved Messages for the user’s own, though Telegram marks every message there as incoming, and a message forwarded there for someone else’s', () => {
     const me: PeerLike = { type: 'user', id: 7, displayName: 'Jo Doe', isSelf: true }
     expect(toMessage(message({ chat: me, sender: me })).mine).toBe(true)

@@ -46,12 +46,42 @@ flowchart TB
   google -- "calendar" --> gapi
   google -- "sign-in, picked up once (S7)" --> worker
   voice -- "the sound of a hold and the words heard in it, nothing read from Telegram (S1, G5)" --> worker
+  voice -. "only with Chat summaries on: new messages of the chats on the glasses, and their names and summaries with a request (G5)" .-> worker
   worker --> openrouter
   worker -- "sign-in" --> gapi
 ```
 
 Two things leave the phone for the Worker, and nothing else (S1). The OpenRouter key and Google's client secret
 live only on the Worker (S3), which stores nothing but a Google sign-in on its way to the phone (S7).
+
+Chat summaries are the one exception, and the user's to turn on (G5): off by default, and built as t3-g2's Thread
+summaries. `ChatSummaries` (`src/summaries.ts`, one per account, owned by its session in `src/app.ts`) keeps, only
+while they are on, a summary of up to 1,000 characters for each chat on the glasses. `src/app.ts` tells it which
+chats those are whenever the list changes, and it takes nothing of any other chat, whoever shows it; a chat that
+leaves the glasses loses its summary. It is given a chat's newest message when the list changes and a chat's
+messages when the glasses open it, folds what is new into the summary so far with one call of `Summarizer`
+(`src/voice/summary.ts`, through the relay), one chat at a time and a chat at most once a minute, and tries a
+failed chat again after five. It remembers which messages it read by their time and, for the newest second, their
+ids. A message that Telegram will delete by itself is left out (`Message.fleeting`; Telegram API terms, 1.4).
+
+The setting and the summaries are one entry in the app's store, with the account it belongs to, and it is deleted
+the way a sign-in is: only when every copy on the phone is gone (`Kept` in `src/store.ts`). Its reads, writes and
+deletions run one after the other, across accounts too, so a write still on its way cannot bring back what was
+deleted after it, or be missed by a read. It is read from every copy at once: the value comes from the very reads
+that showed each copy readable. Turning summaries off deletes it, and they count as off from that moment, not from
+when the deletion is done. Another account, or the sample chats after a sign-out or a sign-in ended elsewhere,
+deletes it before keeping its own, also when that is only found out at the next launch. An entry of which any copy
+cannot be read is taken for someone's and deleted, in every copy. If a copy cannot be deleted, summaries stay off
+and the phone page says so, until a try that works: a copy that still holds them is found again at the next launch,
+though the other copy says they are deleted, and they cannot be turned on while a deletion is still going on: a
+choice to turn them on waits for it, and counts only if it is still the user's last choice when the deletion is
+done.
+
+The summaries serve one thing: when the user says "open" or "message" and the phone finds no chat by name, the
+glasses ask the navigator's model one more question, with the words, each shown chat's name and its summary, and
+open the chat it is sure of, or else show the list to choose from. A new hold, any move to another screen, or
+summaries being turned off calls a waiting question off. The measured voice flow is otherwise untouched: with
+summaries off, and whenever a chat is said by name, no model hears of a chat.
 
 Trouble is part of the interfaces, not of a screen: a call of `Messenger` fails with `TroubleError` when Telegram
 cannot be reached (the service gives up on a call after fifteen seconds, and asks nothing once the connection has
@@ -119,6 +149,8 @@ flowchart LR
   src_phrases_ts["src/phrases.ts"]
   src_replies_ts["src/replies.ts"]
   src_store_ts["src/store.ts"]
+  src_summaries_ts["src/summaries.ts"]
+  src_summary_contract_ts["src/summary.contract.ts"]
   src_telegram["src/telegram"]
   src_trouble_ts["src/trouble.ts"]
   src_turns_ts["src/turns.ts"]
@@ -135,6 +167,8 @@ flowchart LR
   src_app_ts --> src_messenger_ts
   src_app_ts --> src_phone
   src_app_ts --> src_phrases_ts
+  src_app_ts --> src_store_ts
+  src_app_ts --> src_summaries_ts
   src_app_ts --> src_trouble_ts
   src_calendar_account_contract_ts --> src_messenger_ts
   src_calendar_contract_ts --> src_messenger_ts
@@ -149,6 +183,7 @@ flowchart LR
   src_glasses --> src_names_ts
   src_glasses --> src_phrases_ts
   src_glasses --> src_replies_ts
+  src_glasses --> src_summaries_ts
   src_glasses --> src_trouble_ts
   src_glasses --> src_when_ts
   src_google --> earshot
@@ -173,8 +208,13 @@ flowchart LR
   src_phone --> src_inbox_ts
   src_phone --> src_messenger_ts
   src_phone --> src_phrases_ts
+  src_phone --> src_summaries_ts
   src_phrases_ts --> earshot
   src_store_ts --> earshot
+  src_summaries_ts --> earshot
+  src_summaries_ts --> src_messenger_ts
+  src_summaries_ts --> src_store_ts
+  src_summary_contract_ts --> src_messenger_ts
   src_telegram --> _mtcute
   src_telegram --> earshot
   src_telegram --> src_messenger_ts

@@ -9,19 +9,31 @@ export interface Build {
   calendar: boolean
 }
 
+export const SUMMARIES_OFFER =
+  'Ask for a chat by what it is about: "open the chat about the trip". For that, an AI model reads the new messages of the chats on your glasses and keeps a short summary of each on this phone. Off until you turn it on.'
+
+const SUMMARIES_KEPT =
+  'While Chat summaries is on, a summary of each chat on your glasses is kept here too. Turning it off deletes them all, and signing out deletes that account’s.'
+
 export function whatLeaves(build: Build): Leaving[] {
   return [
     {
       heading: 'To Telegram',
       text: build.telegram
-        ? 'Your sign-in, the chats you open and what you send go straight from this phone to Telegram. No server of ours is in between, and none ever sees them.'
+        ? `Your sign-in, the chats you open and what you send go straight from this phone to Telegram. No server of ours is in between, and none ever sees them${build.voice ? ', unless you turn on Chat summaries' : ''}.`
         : 'Nothing. This build has no Telegram in it: the chats you see are samples.',
     },
     {
       heading: 'When you hold to talk',
       text: build.voice
-        ? "The sound of that hold goes to Paper Plane's relay. AI models at OpenRouter turn it into words, and the words into an action or a written-out message. Nothing else goes with it: no message, no chat name and no person's name from Telegram."
+        ? "The sound of that hold goes to Paper Plane's relay. AI models at OpenRouter turn it into words, and the words into an action or a written-out message. Nothing else goes with it: no message, no chat name and no person's name from Telegram, unless you turn on Chat summaries."
         : 'Nothing. Voice is not set up in this build.',
+    },
+    {
+      heading: 'Chat summaries',
+      text: build.voice
+        ? "Off until you turn it on. While it is on, the new messages of the chats on your glasses go to Paper Plane's relay, and an AI model at OpenRouter keeps a summary of each chat, of up to 1,000 characters. When you ask for a chat that the phone cannot find by its name, the names of those chats and their summaries go with your words, so that the model can pick the one you mean. No model writes or sends a message from what it read."
+        : 'Nothing. Chat summaries need voice, which is not set up in this build.',
     },
     {
       heading: 'To Google',
@@ -31,9 +43,11 @@ export function whatLeaves(build: Build): Leaving[] {
     },
     {
       heading: 'Kept on this phone',
-      text: build.calendar
-        ? 'Your Telegram sign-in, the chats you picked, your quick replies and, if you connect it, your Google sign-in. Signing out or disconnecting removes a sign-in.'
-        : 'Your Telegram sign-in, the chats you picked and your quick replies. Signing out removes the sign-in.',
+      text: `${
+        build.calendar
+          ? 'Your Telegram sign-in, the chats you picked, your quick replies and, if you connect it, your Google sign-in. Signing out or disconnecting removes a sign-in.'
+          : 'Your Telegram sign-in, the chats you picked and your quick replies. Signing out removes the sign-in.'
+      }${build.voice ? ` ${SUMMARIES_KEPT}` : ''}`,
     },
     {
       heading: 'Kept by us',

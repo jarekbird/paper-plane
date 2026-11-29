@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { whatLeaves } from './privacy.ts'
+import { SUMMARIES_OFFER, whatLeaves } from './privacy.ts'
 
 const ALL = { telegram: true, voice: true, calendar: true }
 const NONE = { telegram: false, voice: false, calendar: false }
@@ -12,10 +12,29 @@ const text = (build: { telegram: boolean; voice: boolean; calendar: boolean }) =
 describe('what the phone page says leaves the phone', () => {
   it('S1: with Telegram and voice, names Telegram, the relay with the sound and the words, and that nothing of Telegram goes with them', () => {
     const all = text(ALL)
-    expect(all).toMatch(/To Telegram: .*straight from this phone to Telegram\. No server of ours/)
+    expect(all).toMatch(
+      /To Telegram: .*straight from this phone to Telegram\. No server of ours is in between, and none ever sees them, unless you turn on Chat summaries\./,
+    )
+    expect(text({ ...ALL, voice: false })).toMatch(/No server of ours is in between, and none ever sees them\./)
     expect(all).toMatch(/When you hold to talk: The sound of that hold goes to Paper Plane's relay/)
     expect(all).toMatch(/no message, no chat name and no person's name from Telegram/)
     expect(all).toMatch(/OpenRouter/)
+  })
+
+  it('G5, S1: says that chat summaries are off until turned on, and what then goes to the model: new messages, and names and summaries with a request', () => {
+    const all = text(ALL)
+    expect(all).toMatch(/no message, no chat name and no person's name from Telegram, unless you turn on Chat summaries\./)
+    expect(all).toMatch(/Chat summaries: Off until you turn it on\./)
+    expect(all).toMatch(
+      /the new messages of the chats on your glasses go to Paper Plane's relay, and an AI model at OpenRouter keeps a summary/,
+    )
+    expect(all).toMatch(/the names of those chats and their summaries go with your words/)
+    expect(all).toMatch(/No model writes or sends a message from what it read\./)
+    expect(all).toMatch(
+      /Kept on this phone: .*While Chat summaries is on, a summary of each chat on your glasses is kept here too\. Turning it off deletes them all/,
+    )
+    expect(SUMMARIES_OFFER).toMatch(/an AI model reads the new messages of the chats on your glasses/)
+    expect(SUMMARIES_OFFER).toMatch(/Off until you turn it on\.$/)
   })
 
   it('S1, S7: with Google Calendar, says what goes to Google, that the sign-in passes through the relay, and how long the relay keeps it', () => {
@@ -34,8 +53,9 @@ describe('what the phone page says leaves the phone', () => {
     expect(none).toMatch(/To Telegram: Nothing\..*samples/)
     expect(none).toMatch(/When you hold to talk: Nothing\./)
     expect(none).toMatch(/To Google: Nothing\./)
+    expect(none).toMatch(/Chat summaries: Nothing\./)
     expect(none).toMatch(/Kept by us: Nothing\. The relay stores nothing and keeps no log/)
-    expect(none).not.toMatch(/relay\. AI|OpenRouter|straight from this phone|Google sign-in/)
+    expect(none).not.toMatch(/relay\. AI|OpenRouter|straight from this phone|Google sign-in|summary of each chat/)
   })
 
   it('S5: always says what is kept, by whom, and that only a tap sends', () => {

@@ -3,12 +3,23 @@ import { Agenda, type Diary } from './agenda.ts'
 import { startGlasses, startWaiting, type Hearing } from './glasses/app.ts'
 import type { Display } from './glasses/display.ts'
 import { Inbox } from './inbox.ts'
-import { MOST_CHATS, type Account, type Calendar, type CalendarAccount, type Messenger, type Who, type Writer } from './messenger.ts'
+import {
+  MOST_CHATS,
+  type Account,
+  type Calendar,
+  type CalendarAccount,
+  type Messenger,
+  type Summarizer,
+  type Who,
+  type Writer,
+} from './messenger.ts'
 import { Connect } from './phone/calendar.ts'
 import type { PhoneParts } from './phone/page.ts'
 import type { Build } from './phone/privacy.ts'
 import { SignIn } from './phone/signin.ts'
 import { Phrases } from './phrases.ts'
+import type { Kept } from './store.ts'
+import { ChatSummaries } from './summaries.ts'
 import { UNREACHABLE } from './trouble.ts'
 
 export type Scope = 'sample' | 'telegram' | 'connecting' | 'offline'
@@ -21,6 +32,7 @@ export interface AppParts {
   telegram?: { account: Account; messenger: Messenger }
   hearing?: Hearing
   writer?: Writer
+  summaries?: { summarizer: Summarizer; kept: Kept }
   calendar?: { sample: Calendar; own?: { account: CalendarAccount; calendar(): Calendar } }
   build?: Build
   phone?: (session: Lifetime, parts: PhoneParts) => void
@@ -31,6 +43,7 @@ export interface App {
   connect: Connect | null
   scope(): Scope
   inbox(): Inbox | null
+  summaries(): ChatSummaries | null
 }
 
 const NOTES = {
@@ -40,10 +53,12 @@ const NOTES = {
   offline: UNREACHABLE,
 }
 const ENDED = 'Signed out of Telegram'
+const ownerOf = (who: Who | null) => (who ? `telegram:${who.id}` : 'sample')
 const SAMPLE_TITLE = 'Sample chats'
 
 export async function startApp(parts: AppParts): Promise<App> {
   const { life, display, store, sample, telegram, hearing, writer, phone } = parts
+  const summarising = parts.summaries
   const build = parts.build ?? { telegram: false, voice: false, calendar: false }
   const calendars = parts.calendar
   const connect = calendars?.own ? new Connect(life, calendars.own.account) : null
@@ -75,12 +90,14 @@ export async function startApp(parts: AppParts): Promise<App> {
   let session = life.child()
   let scope: Scope = 'connecting'
   let inbox: Inbox | null = null
+  let summaries: ChatSummaries | null = null
 
   const wait = () => {
     session.end()
     session = life.child()
     scope = 'connecting'
     inbox = null
+    summaries = null
     shown = null
     diary = null
     startWaiting(session, display, NOTES.connecting)
@@ -92,9 +109,11 @@ export async function startApp(parts: AppParts): Promise<App> {
     session = life.child()
     const current = session
     const messenger = who && telegram ? telegram.messenger : sample.messenger
-    const opened = new Inbox(current, messenger, store, who ? `telegram:${who.id}` : 'sample')
+    const opened = new Inbox(current, messenger, store, ownerOf(who))
+    const topics = summarising ? new ChatSummaries(current, summarising.kept, summarising.summarizer, ownerOf(who)) : null
     scope = who ? 'telegram' : 'sample'
     inbox = opened
+    summaries = topics
     shown = { who }
     book(who)
     const { shell } = startGlasses(current, display, {
@@ -104,6 +123,7 @@ export async function startApp(parts: AppParts): Promise<App> {
       phrases,
       ...(hearing ? { hearing } : {}),
       ...(writer ? { writer } : {}),
+      ...(topics ? { topics } : {}),
       diary: () => diary,
       onDiary: told => {
         diaryListeners.add(told)
@@ -111,7 +131,18 @@ export async function startApp(parts: AppParts): Promise<App> {
       },
     })
     if (ended && !who) shell.notice(ENDED)
-    phone?.(current, { inbox: opened, phrases, signIn, connect, note: NOTES[scope], build })
+    phone?.(current, { inbox: opened, phrases, signIn, connect, summaries: topics, note: NOTES[scope], build })
+    const feed = () => {
+      if (!topics || opened.empty === 'loading') return
+      const on = opened.shown()
+      topics.allow(new Set(on.map(chat => chat.id)))
+      for (const chat of on) if (chat.last) topics.see(chat.id, [chat.last])
+    }
+    if (topics) {
+      current.own(opened.onChange(feed))
+      current.own(topics.onChange(feed))
+      void topics.start().catch(() => {})
+    }
     const fill = async () => {
       await current.guard(opened.start())
       if (!who && opened.fresh) await current.guard(opened.pick(sample.picks))
@@ -174,5 +205,5 @@ export async function startApp(parts: AppParts): Promise<App> {
     else if (known) show(null, true)
   }
   if (signIn) void restore(signIn)
-  return { signIn, connect, scope: () => scope, inbox: () => inbox }
+  return { signIn, connect, scope: () => scope, inbox: () => inbox, summaries: () => summaries }
 }

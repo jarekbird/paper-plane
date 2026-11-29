@@ -13,7 +13,7 @@ bot or a server the user hosts. Paper Plane stands out by:
 3. **What only a real client can do**: Telegram drafts, Saved Messages, reactions, folders, undo.
 4. **A true two-track flow**: a time in a message becomes an answer and a calendar event in one tap.
 5. **Proof**: real glasses, a real account, a published voice test.
-6. **No model reads your chats** (rule G5).
+6. **No model reads your chats** unless you turn that on (rule G5, Chat summaries).
 
 ## Features
 
@@ -36,6 +36,7 @@ bot or a server the user hosts. Paper Plane stands out by:
 | 15  | Trouble handled: no connection, Telegram asking to wait, signed out elsewhere                              | built; no connection run on Telegram |
 | 16  | Sample account for judges, no sign-in                                                                      | built                    |
 | 17  | Submission: `.ehpk`, Even Hub beta, README, a 3-minute video on real glasses                               | beta 0.3.4: Telegram, voice, Calendar |
+| 18  | Chat summaries, off by default: ask for a chat by what it is about (as t3-g2's Thread summaries)           | built, on samples        |
 
 Order: 1 to 9 first, then 10, 11, 12, 13. 14 to 17 run alongside.
 

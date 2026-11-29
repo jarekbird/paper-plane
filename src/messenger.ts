@@ -8,6 +8,7 @@ export interface Message {
   at: number
   mine: boolean
   liked: boolean
+  fleeting?: true
 }
 
 export interface Folder {
@@ -96,6 +97,12 @@ export interface Account {
 
 export interface Writer {
   write(words: string, signal: AbortSignal): Promise<string>
+}
+
+export const SUMMARY_CHARS = 1_000
+
+export interface Summarizer {
+  summarize(about: string, more: string, signal: AbortSignal): Promise<string>
 }
 
 export interface Meeting {
