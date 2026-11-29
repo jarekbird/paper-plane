@@ -9,7 +9,7 @@ Dubai), on DoraHacks, as `jarekbird`. The terms are in `docs/hackathon.md`.
 | --- | --- | --- |
 | Public repository | <https://github.com/jarekbird/paper-plane> | there |
 | README with setup, and what existed before 23 November | `README.md` | there; last pass before filing |
-| Demo video, up to 3 minutes; DoraHacks takes it as a link | <https://youtu.be/b1dQbggghuA>: 2 minutes 14 seconds, unlisted; how it was made is below | there |
+| Demo video, up to 3 minutes; DoraHacks takes it as a link | <https://youtu.be/5jNidAwwSrk>: 2 minutes 55 seconds, unlisted; how it was made is below | there |
 | Short description: the problem, who it is for, how it works, the track | below | draft |
 | Packed `.ehpk` (optional) | `npm run pack`; the beta on the Even Hub | 0.3.8 is on beta |
 | Up to five feature requests for the APIs used (optional) | below | draft |
@@ -64,7 +64,8 @@ stove, in a meeting, on a bike.
 **Tracks.** 01 Messaging & News (Telegram), and 04 AI Assistants & Work (Google Calendar; OpenRouter for speech to
 text, choosing the action, and writing a message out). Also entered for the Best Telegram integration prize.
 
-**Built on.** Earshot, the author's open-source voice-first framework for G2 apps; mtcute for Telegram's protocol;
+**Built on.** Earshot, the author's open-source voice-first framework for G2 apps, begun on 20 November, three days
+before the build week, and built further during it; mtcute for Telegram's protocol;
 one small Cloudflare Worker that holds the OpenRouter key and Google's client secret, and keeps nothing but a
 Google sign-in on its way to the phone, for five minutes at most.
 
@@ -78,42 +79,46 @@ chat (41 of 44 holds as meant), and Chat summaries (9 of 11 requests by topic). 
 Google Calendar, Chat summaries and quick replies. Google's sign-in is in testing mode: only listed test accounts
 can connect.
 
-## Video: 2 minutes 14 seconds
+## Video: 2 minutes 55 seconds
 
-<https://youtu.be/b1dQbggghuA>, unlisted on the author's YouTube channel. Its only sound is music.
+<https://youtu.be/5jNidAwwSrk>, unlisted on the author's YouTube channel. Its only sound is music.
 
 How it was made, on 29 November: the code of version 0.3.8 in Even's simulator, on the built-in sample chats, with
 the deployed relay and the real models. Each hold was spoken by a speech synthesizer (Piper) into the simulator's
 microphone, so speech-to-text and the navigator answered it, and the picture is the simulator's glasses display,
 taken as the app ran. It is not a person's voice, not the glasses' microphone and not a Telegram or Google account:
-the meeting goes to the sample calendar. The simulator ran in a time zone where it was morning, so that the sample
-day reads "next 11 AM Design review" and "Today".
+the meeting goes to the sample calendar. The simulator ran in a time zone where it was late morning, so that the
+sample day reads "next 1 PM Design review" and "Today", and a meeting at twelve comes before it.
 
 Added afterwards: the opening and closing titles, which name Earshot; under the display a line of words with a tag,
 EARSHOT for what the framework does and PAPER PLANE for what this app does; a mark beside it for each tap, swipe,
-menu choice and hold, with the words said; and the music. The closing title says how it was recorded and credits
-the music: "Deliberate Thought" by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution
-4.0.
+menu choice and hold, with the words said; one drawn picture of a calendar day with the new meeting in it, marked
+"Illustration" on screen, since the sample calendar has no screen of its own; and the music. The closing title says
+how it was recorded and credits the music: "Deliberate Thought" by Kevin MacLeod (incompetech.com), licensed under
+Creative Commons: By Attribution 4.0.
 
 What it shows, in order:
 
 1. The list of chats under the next meeting, and one tap to read Anna.
-2. A hold, "Can we make it one instead": the reply to check, with "Calendar: Today 1 to 2 PM, Anna", though her
-   message said 12:30. "Send and add" from the menu: "Sent and added. Tap to undo".
-3. From chat to chat by voice: "Open launch crew", "Go to Anna", "Open glasses news", where the channel's post is
+2. A hold, "Can we make it twelve instead": the reply to check, with "Calendar: Today 12 to 1 PM, Anna", though
+   her message said 12:30. Even's menu, opened, with "Send and add" chosen: "Sent and added. Tap to undo".
+3. The drawn calendar day, then the list again, whose top line now reads "next 12 PM Anna".
+4. From chat to chat by voice: "Open launch crew", "Go to Anna", "Open glasses news", where the channel's post is
    followed by the sponsored message.
-4. "Message Anna I am on my way" from the channel: the reply to check, and a tap to send.
-5. "Like that": "Like: the top message from someone else? Tap to confirm", then a tap.
-6. "Go home" by voice, then a swipe and a tap to open Launch crew by touch.
-7. A short answer: tap, swipe to "Let me check", tap.
-8. "Tell them yes and ask who is presenting", written out, then sent by a tap.
-9. "Running a few minutes late", then "Keep for later" from the menu: "Kept as a draft".
-10. "Cannot reach Telegram" on a reply (`#trouble=unreachable`), then "Not sent. Tap to try again", and a tap that
+5. "Message Anna I am on my way" from the channel: the reply to check, and a tap to send.
+6. "Like that": "Like: the top message from someone else? Tap to confirm", and a swipe, which turns it down. "Like
+   that" again, and a tap: "Liked".
+7. "Go home" by voice, then a swipe and a tap to open Launch crew by touch.
+8. A short answer: tap, swipe to "Let me check", tap.
+9. "Tell them yes and ask who is presenting", written out, then sent by a tap.
+10. "Running a few minutes late", then "Keep for later" from the menu: "Kept as a draft".
+11. "Cannot reach Telegram" on a reply (`#trouble=unreachable`), then "Not sent. Tap to try again", and a tap that
     sends it once Telegram is back.
 
 It runs at the app's speed, with two cuts, both in the last part: the wait until the staged trouble starts, and the
 wait until it ends. Between one action and the next the script that drove the simulator waited a few seconds, so
-that each screen can be read; the picture was not slowed down.
+that each screen can be read, and in the edit each moment in which the picture stands still was made about a fifth
+longer. Nothing that moves was slowed: a hold, the listening and the app's answers take the time they took.
 
 Not in it: real glasses, signing in, Chat summaries and Google sign-in.
 
