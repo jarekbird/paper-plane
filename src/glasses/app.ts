@@ -81,6 +81,10 @@ const NOT_A_COMMAND = 'Not a navigation command'
 const NAMED_SURE = 0.9
 const BY_WHAT = 'Choosing one chat by what it is about'
 const HOME = 'chats'
+const PICKER = 'pick-chat'
+// Earshot heads a list's question with the row the cursor is on, in the row's own words, and its "Which one?" keeps the words of the moment it was made.
+const SELECTED = 'Selected: '
+const CHAT_ROWS: ReadonlySet<string> = new Set([HOME, PICKER, 'earshot.which'])
 // Earshot's own words for it, "Open chat (show the list)", took "back to the list" for themselves on 2026-11-28 (docs/proof/voice/one-call.md).
 const SOME_CHAT = 'Open a chat, not saying which'
 const NONE_OF_THESE = { id: 'none', say: 'None of these', role: 'none' as const }
@@ -806,7 +810,7 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
       run: chat => router.jump(chatScreen(chat.id)),
     })
     const picker: Screen = {
-      id: 'pick-chat',
+      id: PICKER,
       actions: () => [one],
       context: () => 'A list of chats to choose one from',
       view: () => list({ title: WORDS.whichChat, action: one, empty: WORDS.noChats }),
@@ -925,17 +929,20 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
   }
 
   const forModel = (question: Question): Question => {
-    const plain = (text: string) => inbox.shown().reduce((said, chat) => said.replaceAll(label(chat), chat.title), text)
+    const { screen, ...asked } = question
+    const said = (
+      CHAT_ROWS.has(router.current.id) ? screen?.split('\n').filter(line => !line.startsWith(SELECTED)) : screen?.split('\n')
+    )?.join('\n')
     return {
-      ...question,
-      ...(question.screen === undefined ? {} : { screen: plain(question.screen) }),
+      ...asked,
+      ...(said ? { screen: said } : {}),
       options: question.options.map(({ target, ...option }) => {
         const chat = option.action === open.id && target !== undefined ? inbox.chat(target) : undefined
         if (option.action === open.id && target === undefined && namesGo) return { ...option, say: SOME_CHAT }
         const about = chat ? parts.topics?.about(chat.id) : undefined
-        if (chat)
-          return { id: option.id, say: `${open.say}: ${chat.title}`, action: open.id, ...(about ? { context: `About: ${about}` } : {}) }
-        return { ...option, say: plain(option.say), ...(option.context === undefined ? {} : { context: plain(option.context) }) }
+        return chat
+          ? { id: option.id, say: `${open.say}: ${chat.title}`, action: open.id, ...(about ? { context: `About: ${about}` } : {}) }
+          : option
       }),
     }
   }

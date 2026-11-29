@@ -122,20 +122,38 @@ describe('going straight to a chat, in one question to the navigator', () => {
     expect(router.depth).toBe(2)
   })
 
-  it('S1: names the chats plainly also on Earshot’s "Which one?", which lists them with their counts when the navigator was unsure', async () => {
-    const { say, asked, fake } = await world(['the one with my brother', 'the first'], {
+  const unsureOfTwo = (question: Question) => ({ [named(question, 'Anna')]: 0.4, [named(question, 'Launch crew')]: 0.4 })
+
+  it('S1: says nothing of the row the cursor is on where the rows are chats: not on the list, and not on Earshot’s "Which one?", whose rows keep the labels of the moment they were made', async () => {
+    const { say, asked, fake, messenger } = await world(['the one with my brother', 'the first'], {
       on: false,
       picks: ['anna', 'launch'],
-      answer: question => ({ [named(question, 'Anna')]: 0.4, [named(question, 'Launch crew')]: 0.4 }),
+      answer: unsureOfTwo,
     })
     await say()
+    expect(asked[0].screen).toBe('The list of chats')
     expect(fake.lines()).toEqual(['Which one?', '> Open chat: Anna (2)', 'Open chat: @ Launch crew (1)'])
-    fake.down()
+    messenger.arrive('anna', 'Anna', 'One more thing')
     await settle()
     await say()
     expect(asked).toHaveLength(2)
-    expect(asked[1].screen).toBe('Selected: Open chat: Launch crew')
-    expect(JSON.stringify(asked[1])).not.toMatch(/\(2\)|\(1\)|@/)
+    expect(asked[1].screen).toBeUndefined()
+    expect(JSON.stringify(asked[1])).not.toMatch(/\(2\)|\(3\)|\(1\)|@|Selected/)
+  })
+
+  it('S1: says nothing on "Which one?" of a chat that was taken off the glasses while it was shown there', async () => {
+    const { say, asked, inbox } = await world(['the one with my brother', 'the first'], {
+      on: false,
+      picks: ['anna', 'launch'],
+      answer: unsureOfTwo,
+    })
+    await say()
+    await inbox.pick(['launch'])
+    await settle()
+    await say()
+    expect(asked).toHaveLength(2)
+    expect(JSON.stringify(asked[1])).not.toMatch(/Anna/)
+    expect(JSON.stringify(asked[1])).toMatch(/Open chat: Launch crew/)
   })
 
   it('keeps a message that is asked for politely: "please message Sam ..." on the list is a message to Sam, not only his chat', async () => {
