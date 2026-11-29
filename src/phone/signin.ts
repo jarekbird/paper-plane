@@ -38,7 +38,6 @@ const SENT_TO: Record<CodePlace, string> = {
   app: 'Telegram sent the code to your Telegram app: open the chat named Telegram, on any device you are signed in on.',
   sms: 'Telegram texted the code to your phone.',
   call: 'Telegram is calling your phone with the code.',
-  missed_call: 'Telegram will call your phone and hang up: the last digits of the number that called are the code. You need not answer.',
   email: 'Telegram emailed the code to your login email.',
   other: 'Telegram sent a code: look in your Telegram app, in the chat named Telegram, and in your texts.',
 }

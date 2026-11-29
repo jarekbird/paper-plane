@@ -71,7 +71,7 @@ export class SignInError extends Error {
   }
 }
 
-export type CodePlace = 'app' | 'sms' | 'call' | 'missed_call' | 'email' | 'other'
+export type CodePlace = 'app' | 'sms' | 'call' | 'email' | 'other'
 
 export interface CodeSent {
   code: CodePlace

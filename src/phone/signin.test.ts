@@ -117,13 +117,6 @@ describe('signing in on the phone', () => {
     })
   })
 
-  it('says that the code of a missed call is the last digits of the number that called, not something said', async () => {
-    const { signIn } = world({ wrap: account => ({ ...account, askCode: async () => ({ code: 'missed_call' }) }) })
-    await signIn.start()
-    await signIn.phone(PHONE)
-    expect(signIn.view().sentTo).toMatch(/last digits of the number that called are the code/)
-  })
-
   it('keeps the number typed when Telegram refuses it, so the user only fixes it', async () => {
     const { signIn } = world()
     await signIn.start()
