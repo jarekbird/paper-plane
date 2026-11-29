@@ -11,7 +11,7 @@ Dubai), on DoraHacks, as `jarekbird`. The terms are in `docs/hackathon.md`.
 | README with setup, and what existed before 23 November | `README.md` | there; last pass before filing |
 | Demo video, up to 3 minutes; DoraHacks takes it as a link | filmed by Jarek from the script below, then uploaded (unlisted is enough) | to film |
 | Short description: the problem, who it is for, how it works, the track | below | draft |
-| Packed `.ehpk` (optional) | `npm run pack`; the beta on the Even Hub | 0.3.3 is on beta |
+| Packed `.ehpk` (optional) | `npm run pack`; the beta on the Even Hub | 0.3.4 is on beta |
 | Up to five feature requests for the APIs used (optional) | below | draft |
 
 ## Description
