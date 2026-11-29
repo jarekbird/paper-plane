@@ -26,7 +26,7 @@ send with one tap.
 
 - _Usefulness on G2._ The moment is a message that arrives while your hands and eyes are busy. The chats you picked
   are one glance away under your next meeting, one tap reads the newest message, and a hold answers it, with the
-  phone still in the pocket. With Chat summaries on, "Catch up" shows what is new in each chat in a few lines. Reading, answering by voice, opening a chat by its name and Catch up were done on the author's own glasses with his own account.
+  phone still in the pocket. With Chat summaries on, "Catch up" shows what is new in each chat in a few lines. Reading, answering by voice, opening a chat by its name and Catch up were done on the author's own glasses with his own account, and the drafted replies were seen there.
 - _Read and write._ Nothing needs long dictation. A few words become the message ("tell her yes and ask where").
   Short answers are offered to fit what was asked (a question gets Yes, No, Let me check) beside your own phrases,
   in two taps. One sentence does the rest ("message Sam the demo moved", "like that"). With Google Calendar
@@ -93,12 +93,12 @@ one small Cloudflare Worker that holds the OpenRouter key and Google's client se
 Google sign-in on its way to the phone, for five minutes at most.
 
 **To be honest about.** What was run where, as the README's "State" says. On the author's own Even G2 and phone,
-with his own Telegram account: signing in, reading, a reply by voice, opening a chat by saying its name, and on 0.3.9 the Catch up page with Chat summaries on. In
+with his own Telegram account: signing in, reading, a reply by voice, opening a chat by saying its name, and on 0.3.9, with Chat summaries on, the Catch up page and drafted replies below the fixed answers (seen, none sent). In
 Even's simulator on his account (26 November): staying signed in, undo, keeping a draft, a like, saving, and saying
 so when Telegram could not be reached. With a test Google account in the simulator: connecting, the next meeting, a
 meeting added with a reply and taken back with it, and the key renewed an hour later. Measured on the real models
 with the sample chats, with the requests typed, not spoken: voice commands, dictated replies and requests for a
-chat (41 of 44 holds as meant), and Chat summaries (9 of 11 requests by topic). Not yet tried on the glasses: Google Calendar, asking for a chat by what it is about, drafted replies and quick replies. Catch up and drafted replies were built on the last day and are in 0.3.9. Both were run in Even's simulator on the sample chats with the real models, and that run is in the video; Catch up was also run on the glasses, drafted replies were not. A message that dictates its own answer can steer a draft, so drafts come after the fixed answers, a draft of three words or more that only repeats words of the message is dropped, and nothing goes without your tap. Google's sign-in is in testing mode: only listed test accounts
+chat (41 of 44 holds as meant), and Chat summaries (9 of 11 requests by topic). Not yet tried on the glasses: Google Calendar, asking for a chat by what it is about, and sending a short answer or a draft. Catch up and drafted replies were built on the last day and are in 0.3.9. Both were run in Even's simulator on the sample chats with the real models, and that run is in the video; both were also seen on the glasses. A message that dictates its own answer can steer a draft, so drafts come after the fixed answers, a draft of three words or more that only repeats words of the message is dropped, and nothing goes without your tap. Google's sign-in is in testing mode: only listed test accounts
 can connect.
 
 ## Video: 2 minutes 55 seconds
