@@ -65,6 +65,11 @@ one write after the other, and a removal is done only when every copy has answer
 land on a newer sign-in. The words for both are in
 `src/trouble.ts` and `src/phone/signin.ts`; the sample account stages each (`src/demo`, A6).
 
+The number typed to sign in is grouped as it is typed, on the phone, by `src/phone/number.ts` with
+libphonenumber-js, which carries its table of countries in the bundle and connects to nothing. The box starts with
+the country code of the phone's region, read from the web view's languages; digits without a plus get that code,
+unless they already start with it. With a plus the digits are only grouped, never changed.
+
 What reaches the glasses is what the user picked on the phone: single chats, or a whole Telegram folder. A service
 lists the account's folders (`Messenger.folders`) and says for each chat which of them it is in; `src/inbox.ts`
 keeps a folder pick by the folder's id and name, and forgets it when the account no longer lists that folder.
