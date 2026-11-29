@@ -705,16 +705,15 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
       blocked: () => (sending ? WORDS.sending : unseen()),
       targets: () => {
         const own = new Set(phrases.list())
-        const newest = messages?.findLast(message => !message.mine)
-        const drafted = (newest ? (parts.topics?.replies(id, newest.id) ?? []) : []).filter(
-          text => fitText(oneLine(text), ROW_WIDTH) === text,
+        const asked = messages?.findLast(message => !message.mine)
+        const fixed = quickReplies(asked?.text ?? null, phrases.list())
+        const there = new Set(fixed.map(text => text.toLowerCase()))
+        const drafted = (parts.topics?.replies(id, messages?.at(-1)) ?? []).filter(
+          text => fitText(oneLine(text), ROW_WIDTH) === text && !there.has(text.toLowerCase()),
         )
-        const written = new Set(drafted.map(text => text.toLowerCase()))
         return [
+          ...fixed.map(text => ({ id: text, say: text, value: text, private: own.has(text) })),
           ...drafted.map(text => ({ id: text, say: text, value: text, private: true })),
-          ...quickReplies(newest?.text ?? null, phrases.list())
-            .filter(text => !written.has(text.toLowerCase()))
-            .map(text => ({ id: text, say: text, value: text, private: own.has(text) })),
         ]
       },
       choose: () => {
