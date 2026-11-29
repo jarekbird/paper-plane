@@ -73,7 +73,9 @@ when the deletion is done. Another account, or the sample chats after a sign-out
 deletes it before keeping its own, also when that is only found out at the next launch. An entry of which any copy
 cannot be read is taken for someone's and deleted, in every copy. If a copy cannot be deleted, summaries stay off
 and the phone page says so, until a try that works: a copy that still holds them is found again at the next launch,
-though the other copy says they are deleted, and they cannot be turned on while a deletion is still going on.
+though the other copy says they are deleted, and they cannot be turned on while a deletion is still going on: a
+choice to turn them on waits for it, and counts only if it is still the user's last choice when the deletion is
+done.
 
 The summaries serve one thing: when the user says "open" or "message" and the phone finds no chat by name, the
 glasses ask the navigator's model one more question, with the words, each shown chat's name and its summary, and

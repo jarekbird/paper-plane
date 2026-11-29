@@ -204,6 +204,17 @@ describe('chat summaries', () => {
     expect(summarize).toHaveBeenCalledTimes(1)
   })
 
+  it('take no choice before they have read what the phone keeps, and say when they have, so the phone page can hold its checkbox until then', async () => {
+    const summaries = new ChatSummaries(new Lifetime(), keeping().kept, { summarize: vi.fn(joining) }, 'telegram:1')
+    expect(summaries.ready).toBe(false)
+    await summaries.turn(true)
+    expect(summaries.on).toBe(false)
+    await summaries.start()
+    expect(summaries.ready).toBe(true)
+    await summaries.turn(true)
+    expect(summaries.on).toBe(true)
+  })
+
   it('S1: give no chat to the model before they were told which chats are on the glasses', async () => {
     const life = new Lifetime()
     const summarize = vi.fn(joining)
@@ -428,6 +439,38 @@ describe('chat summaries', () => {
     await on
     expect(summaries.on).toBe(false)
     expect(summaries.problem).toBe(NOT_DELETED)
+  })
+
+  it('G5: end as the user last chose: off, then on, then off again while the deletion is still going on stays off, with nothing kept and nothing summarised', async () => {
+    const place = keeping(saved([['sam', { about: 'The demo.', at: 1, ids: [] }]]))
+    const { summaries, summarize } = await setup(place)
+    let done = () => {}
+    const save = place.kept.save
+    place.kept.save = value => (value === null ? new Promise<void>(resolve => (done = () => resolve(save(null)))) : save(value))
+    const turns = [summaries.turn(false), summaries.turn(true), summaries.turn(false)]
+    await flush()
+    done()
+    await Promise.all(turns)
+    await flush()
+    expect(summaries.on).toBe(false)
+    expect(place.state.value).toBeNull()
+    summaries.see('anna', [said('Anna', 'Lunch at the lake')])
+    await flush()
+    expect(summarize).not.toHaveBeenCalled()
+  })
+
+  it('G5: end on when the last of several quick choices was on', async () => {
+    const place = keeping(saved())
+    const { summaries } = await setup(place)
+    let done = () => {}
+    const save = place.kept.save
+    place.kept.save = value => (value === null ? new Promise<void>(resolve => (done = () => resolve(save(null)))) : save(value))
+    const turns = [summaries.turn(false), summaries.turn(true), summaries.turn(false), summaries.turn(true)]
+    await flush()
+    done()
+    await Promise.all(turns)
+    expect(summaries.on).toBe(true)
+    expect(JSON.parse(place.state.value!)).toEqual({ owner: 'telegram:1', entries: [] })
   })
 
   it('can be turned on again once their deletion is done', async () => {

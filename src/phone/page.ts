@@ -137,7 +137,7 @@ export function startPhone(life: Lifetime, root: HTMLElement, parts: PhoneParts)
     const box = element('input')
     box.type = 'checkbox'
     box.checked = summaries.on
-    box.disabled = problem !== null
+    box.disabled = problem !== null || !summaries.ready
     rows.listen(box, 'change', () => void summaries.turn(box.checked).catch(() => {}))
     const label = element('label')
     label.append(box, element('span', 'Chat summaries'), element('small', summaries.on ? 'On' : 'Off'))

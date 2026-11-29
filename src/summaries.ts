@@ -66,6 +66,7 @@ export class ChatSummaries {
   #folding: { chat: string; life: Lifetime } | null = null
   #timer: Timer | null = null
   #forgetting: Promise<boolean> | null = null
+  #wanted = false
 
   constructor(life: Lifetime, kept: Kept, summarizer: Summarizer, owner: string, now: () => number = Date.now) {
     this.#life = life
@@ -77,6 +78,10 @@ export class ChatSummaries {
 
   get on(): boolean {
     return this.#on
+  }
+
+  get ready(): boolean {
+    return this.#ready
   }
 
   get problem(): string | null {
@@ -100,6 +105,7 @@ export class ChatSummaries {
       this.#on = gone && saved !== null
       if (this.#on) await life.guard(this.#save().catch(() => {}))
     }
+    this.#wanted = this.#on
     this.#ready = true
     this.#tell()
   }
@@ -107,9 +113,10 @@ export class ChatSummaries {
   async turn(on: boolean): Promise<void> {
     const life = this.#life
     if (!this.#ready) return
+    this.#wanted = on
     if (on) {
       if (this.#forgetting) await life.guard(this.#forgetting.catch(() => false))
-      if (this.#on || this.#problem !== null) return
+      if (!this.#wanted || this.#on || this.#problem !== null) return
       this.#on = true
       this.#tell()
       await life.guard(this.#save())
