@@ -63,12 +63,15 @@ text, choosing the action, and writing a message out). Also entered for the Best
 one small Cloudflare Worker that holds the OpenRouter key and Google's client secret, and keeps nothing but a
 Google sign-in on its way to the phone, for five minutes at most.
 
-**To be honest about.** Say in the description what was run where, as the README does. As of 26 November: every
-screen and the voice flow run on a built-in sample account; the voice relay and both models were tried live; on
-real Telegram, in Saved Messages on the author's account, the app signed in, stayed signed in, sent, undid, kept a
-draft, liked, saved, took commands by voice and a spoken reply, and said so when Telegram could not be reached;
-on real Google, with a test account, it connected, read the next meeting, added a meeting with a reply, undid one,
-renewed its key after an hour and disconnected, also beside Telegram; a run on real glasses is not proven yet. Google's sign-in is in testing mode: only listed test accounts can connect. Update this paragraph, and the README's "State", on the day of filing.
+**To be honest about.** What was run where, as the README's "State" says. On the author's own Even G2 and phone,
+with his own Telegram account: signing in, reading, a reply by voice, and opening a chat by saying its name. In
+Even's simulator on his account (26 November): staying signed in, undo, keeping a draft, a like, saving, and saying
+so when Telegram could not be reached. With a test Google account in the simulator: connecting, the next meeting, a
+meeting added with a reply and taken back with it, and the key renewed an hour later. Measured on the real models
+with the sample chats, with the requests typed, not spoken: voice commands, dictated replies and requests for a
+chat (41 of 44 holds as meant), and Chat summaries (9 of 11 requests by topic). Not yet tried on the glasses:
+Google Calendar, Chat summaries and quick replies. Google's sign-in is in testing mode: only listed test accounts
+can connect.
 
 ## Video: up to 3 minutes
 
