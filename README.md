@@ -20,6 +20,7 @@ is synthesized speech, heard by the app's real speech-to-text and navigator. It 
 | A reply by voice                     | Hold, speak, check the words, tap to send                          |
 | A message from a few words           | In a chat, hold and say "tell her yes and ask where": it is written out, you check it, tap |
 | A short answer without speaking      | Tap the chat, pick Yes, No or one of your own phrases, tap         |
+| A reply drafted for you              | With Chat summaries on, the short answers start with up to three replies an AI model drafted for the newest message. Tap one to send it |
 | A message taken back                 | "Sent. Tap to undo" for five seconds                               |
 | A reply kept for later               | Menu > Keep for later: it becomes the chat's draft in Telegram     |
 | A thumbs-up, or a message saved      | Menu > Like, or Save (to Saved Messages); or say "like that"       |
@@ -34,7 +35,8 @@ is synthesized speech, heard by the app's real speech-to-text and navigator. It 
 Nothing is ever sent on a model's word alone: every message shows its exact text and where it goes, and only your tap
 sends it. And no model reads your messages unless you turn on Chat summaries: without it a model is given what you
 say and the names of the chats on your glasses, so that saying a name opens the chat, and nothing of what is in
-them; with it, a model summarises those chats, and still never writes or sends a message from what it read. What
+them; with it, a model summarises those chats and drafts short replies to the message in front of you, and still
+never sends one: only your tap does. What
 leaves the phone, in plain words: [PRIVACY.md](PRIVACY.md), and the same on the app's phone page.
 
 ### Tried on the real models
@@ -55,7 +57,7 @@ As filed, 29 November. The beta on the Even Hub is 0.3.8.
 
 - **On real glasses (28 and 29 November), on the author's Even G2 and phone, with his own Telegram account:**
   signing in on the phone page with his number and the code Telegram sent; reading a chat; a reply by voice (hold,
-  speak, check the words, tap to send); and opening a chat by saying its name. Not yet tried on the glasses: Google Calendar, Chat summaries and quick replies.
+  speak, check the words, tap to send); and opening a chat by saying its name. Not yet tried on the glasses: Google Calendar, Chat summaries, drafted replies and quick replies.
 - **Measured on the real models, on the sample chats:** voice commands, dictated replies and requests for a chat, 41 of
   44 holds as meant ([docs/proof/voice/one-call.md](docs/proof/voice/one-call.md)); Chat summaries, 9 of 11
   requests by topic as meant ([docs/proof/chat-summaries/live.md](docs/proof/chat-summaries/live.md)). The words

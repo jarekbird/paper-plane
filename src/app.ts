@@ -9,6 +9,7 @@ import {
   type Calendar,
   type CalendarAccount,
   type Messenger,
+  type Drafter,
   type Summarizer,
   type Who,
   type Writer,
@@ -32,7 +33,7 @@ export interface AppParts {
   telegram?: { account: Account; messenger: Messenger }
   hearing?: Hearing
   writer?: Writer
-  summaries?: { summarizer: Summarizer; kept: Kept }
+  summaries?: { summarizer: Summarizer; kept: Kept; drafter?: Drafter }
   calendar?: { sample: Calendar; own?: { account: CalendarAccount; calendar(): Calendar } }
   build?: Build
   phone?: (session: Lifetime, parts: PhoneParts) => void
@@ -110,7 +111,9 @@ export async function startApp(parts: AppParts): Promise<App> {
     const current = session
     const messenger = who && telegram ? telegram.messenger : sample.messenger
     const opened = new Inbox(current, messenger, store, ownerOf(who))
-    const topics = summarising ? new ChatSummaries(current, summarising.kept, summarising.summarizer, ownerOf(who)) : null
+    const topics = summarising
+      ? new ChatSummaries(current, summarising.kept, summarising.summarizer, ownerOf(who), Date.now, summarising.drafter ?? null)
+      : null
     scope = who ? 'telegram' : 'sample'
     inbox = opened
     summaries = topics

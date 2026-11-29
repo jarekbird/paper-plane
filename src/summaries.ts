@@ -1,5 +1,5 @@
 import { LifetimeEnded, type Lifetime, type Timer } from 'earshot'
-import { SUMMARY_CHARS, type Message, type Summarizer } from './messenger.ts'
+import { MOST_DRAFTS, SUMMARY_CHARS, type Drafter, type Message, type Summarizer } from './messenger.ts'
 import type { Kept } from './store.ts'
 
 export const FOLD_CHARS = 6_000
@@ -67,8 +67,19 @@ export class ChatSummaries {
   #timer: Timer | null = null
   #forgetting: Promise<boolean> | null = null
   #wanted = false
+  readonly #drafter: Drafter | null
+  readonly #drafts = new Map<string, { message: string; texts: readonly string[] }>()
+  #drafting: { chat: string; message: string; life: Lifetime } | null = null
 
-  constructor(life: Lifetime, kept: Kept, summarizer: Summarizer, owner: string, now: () => number = Date.now) {
+  constructor(
+    life: Lifetime,
+    kept: Kept,
+    summarizer: Summarizer,
+    owner: string,
+    now: () => number = Date.now,
+    drafter: Drafter | null = null,
+  ) {
+    this.#drafter = drafter
     this.#life = life
     this.#kept = kept
     this.#summarizer = summarizer
@@ -133,9 +144,43 @@ export class ChatSummaries {
     return this.#on ? (this.#entries.get(chat)?.about ?? '') : ''
   }
 
+  replies(chat: string, message: string): readonly string[] {
+    const made = this.#on ? this.#drafts.get(chat) : undefined
+    return made?.message === message ? made.texts : []
+  }
+
+  suggest(chat: string, message: Message | undefined): void {
+    const drafter = this.#drafter
+    if (!drafter || !message || message.mine || message.fleeting || !message.text.trim()) return
+    if (!this.#on || !this.#ready || this.#life.ended || !this.#allowed.has(chat)) return
+    if (this.#drafts.get(chat)?.message === message.id) return
+    if (this.#drafting?.chat === chat && this.#drafting.message === message.id) return
+    this.#drafting?.life.end()
+    void this.#draft(drafter, chat, message)
+  }
+
+  async #draft(drafter: Drafter, chat: string, message: Message): Promise<void> {
+    const life = this.#life.child()
+    const drafting = (this.#drafting = { chat, message: message.id, life })
+    let texts: readonly string[]
+    try {
+      texts = await life.guard(drafter.draft(message.text.slice(0, MESSAGE_CHARS), life.signal))
+    } catch {
+      texts = []
+    }
+    const wanted = !life.ended && this.#on && this.#allowed.has(chat)
+    life.end()
+    if (this.#drafting === drafting) this.#drafting = null
+    if (!texts.length || !wanted) return
+    this.#drafts.clear()
+    this.#drafts.set(chat, { message: message.id, texts: texts.slice(0, MOST_DRAFTS) })
+  }
+
   allow(chats: ReadonlySet<string>): void {
     this.#allowed = chats
     if (!this.#on || !this.#ready || this.#life.ended) return
+    for (const chat of [...this.#drafts.keys()]) if (!chats.has(chat)) this.#drafts.delete(chat)
+    if (this.#drafting && !chats.has(this.#drafting.chat)) this.#drafting.life.end()
     for (const chat of [...this.#waiting.keys()]) if (!chats.has(chat)) this.#waiting.delete(chat)
     if (this.#folding && !chats.has(this.#folding.chat)) this.#folding.life.end()
     const gone = [...this.#entries.keys()].filter(chat => !chats.has(chat))
@@ -183,6 +228,9 @@ export class ChatSummaries {
     this.#entries.clear()
     this.#waiting.clear()
     this.#nextAt.clear()
+    this.#drafting?.life.end()
+    this.#drafting = null
+    this.#drafts.clear()
   }
 
   #next(): void {

@@ -30,11 +30,13 @@ describe('what the phone page says leaves the phone', () => {
       /the new messages of the chats on your glasses go to Paper Plane's relay, and an AI model at OpenRouter keeps a summary/,
     )
     expect(all).toMatch(/The summaries then go with the chats' names when you hold to talk/)
-    expect(all).toMatch(/No model writes or sends a message from what it read\./)
+    expect(all).toMatch(/that one message goes too, without the name of who wrote it, and a model drafts up to three short replies/)
+    expect(all).toMatch(/The drafts are kept nowhere\. No model sends a message: a reply goes only when you tap it\./)
     expect(all).toMatch(
       /Kept on this phone: .*While Chat summaries is on, a summary of each chat on your glasses is kept here too\. Turning it off deletes them all/,
     )
     expect(SUMMARIES_OFFER).toMatch(/an AI model reads the new messages of the chats on your glasses/)
+    expect(SUMMARIES_OFFER).toMatch(/the short answers of a chat start with replies drafted for its newest message/)
     expect(SUMMARIES_OFFER).toMatch(/Off until you turn it on\.$/)
   })
 

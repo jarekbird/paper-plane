@@ -5,6 +5,7 @@ import { demoAccount } from './demo/account.ts'
 import { demoCalendarAccount } from './demo/calendar-account.ts'
 import { demoCalendar } from './demo/calendar.ts'
 import { DEMO_PICKS, demoMessenger } from './demo/messenger.ts'
+import { demoDrafter } from './demo/drafts.ts'
 import { demoSummarizer } from './demo/summary.ts'
 import { stage } from './demo/trouble.ts'
 import { demoWriter } from './demo/writer.ts'
@@ -15,6 +16,7 @@ import { launch } from './launch.ts'
 import { startPhone } from './phone/page.ts'
 import { appStore } from './store.ts'
 import { hearingThrough } from './voice/hearing.ts'
+import { drafterThrough } from './voice/drafts.ts'
 import { summarizerThrough } from './voice/summary.ts'
 import { writerThrough } from './voice/writer.ts'
 
@@ -25,6 +27,7 @@ const how = launch(location.hash, { id, hash, relay, google: import.meta.env.VIT
 const hearing = how.said ? { transcribe: scriptedSpeech(how.said) } : relay ? hearingThrough(relay) : undefined
 const writer = how.said ? demoWriter() : relay ? writerThrough(relay) : undefined
 const summarizer = how.said ? demoSummarizer() : relay ? summarizerThrough(relay) : undefined
+const drafter = how.said ? demoDrafter() : relay ? drafterThrough(relay) : undefined
 
 const life = new Lifetime()
 const bridge = await waitForEvenAppBridge()
@@ -66,7 +69,7 @@ await startApp({
   ...(own ? { telegram: own } : {}),
   ...(hearing ? { hearing } : {}),
   ...(writer ? { writer } : {}),
-  ...(summarizer ? { summaries: { summarizer, kept: summaries } } : {}),
+  ...(summarizer ? { summaries: { summarizer, kept: summaries, ...(drafter ? { drafter } : {}) } } : {}),
   calendar: { sample: demoCalendar(), ...(calendar ? { own: calendar } : {}) },
   build: { telegram: how.own === 'telegram', voice: Boolean(relay) && !how.said, calendar: Boolean(calendar) },
   phone: (session, parts) => startPhone(session, document.getElementById('app')!, parts),

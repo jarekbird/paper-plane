@@ -1,6 +1,6 @@
 import { createStore, Lifetime, memoryPlace, type Place } from 'earshot'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { SUMMARY_CHARS, type Message, type Summarizer } from './messenger.ts'
+import { MOST_DRAFTS, SUMMARY_CHARS, type Message, type Summarizer } from './messenger.ts'
 import { storeOver, type Kept } from './store.ts'
 import { ChatSummaries, FOLD_CHARS, FOLD_GAP_MS, FOLD_RETRY_MS, newText, NOT_DELETED, SUMMARIES_KEPT } from './summaries.ts'
 
@@ -520,5 +520,97 @@ describe('chat summaries', () => {
     summaries.see('anna', [said('Anna', 'hello')])
     await flush()
     expect(summarize).not.toHaveBeenCalled()
+  })
+})
+
+describe('replies drafted under the same switch', () => {
+  async function drafting(
+    place = keeping(saved()),
+    answer: (message: string) => Promise<string[]> = async message => [`Re: ${message}`, 'OK', 'Later', 'One too many'],
+  ) {
+    const life = new Lifetime()
+    const draft = vi.fn((message: string, _signal: AbortSignal) => answer(message))
+    const summaries = new ChatSummaries(life, place.kept, { summarize: joining }, 'telegram:1', Date.now, { draft })
+    await summaries.start()
+    summaries.allow(EVERY)
+    return { life, draft, summaries }
+  }
+
+  it('G5: with the switch off, gives no message to the drafter and has no reply to offer', async () => {
+    const { draft, summaries } = await drafting(keeping())
+    const asked = said('Anna', 'Lunch?')
+    summaries.suggest('anna', asked)
+    await flush()
+    expect(draft).not.toHaveBeenCalled()
+    expect(summaries.replies('anna', asked.id)).toEqual([])
+  })
+
+  it('G5, S1: with it on, drafts from the text of the one message alone, and offers at most three replies, for that message only', async () => {
+    const { draft, summaries } = await drafting()
+    const asked = said('Anna', 'Lunch?')
+    summaries.suggest('anna', asked)
+    await flush()
+    expect(draft.mock.calls.map(call => call[0])).toEqual(['Lunch?'])
+    expect(summaries.replies('anna', asked.id)).toEqual(['Re: Lunch?', 'OK', 'Later'])
+    expect(summaries.replies('anna', asked.id)).toHaveLength(MOST_DRAFTS)
+    expect(summaries.replies('anna', 'another message')).toEqual([])
+    expect(summaries.replies('sam', asked.id)).toEqual([])
+  })
+
+  it('S1: never drafts for the user’s own message, an empty one, one that deletes itself, or a chat that is not on the glasses', async () => {
+    const { draft, summaries } = await drafting()
+    summaries.suggest('anna', said('You', 'On my way', true))
+    summaries.suggest('anna', said('Anna', '   '))
+    summaries.suggest('anna', { ...said('Anna', 'Gone in a minute'), fleeting: true })
+    summaries.suggest('elsewhere', said('Kim', 'Lunch?'))
+    summaries.suggest('anna', undefined)
+    await flush()
+    expect(draft).not.toHaveBeenCalled()
+  })
+
+  it('asks once for one message, however often its chat is opened', async () => {
+    const { draft, summaries } = await drafting()
+    const asked = said('Anna', 'Lunch?')
+    summaries.suggest('anna', asked)
+    summaries.suggest('anna', asked)
+    await flush()
+    summaries.suggest('anna', asked)
+    await flush()
+    expect(draft).toHaveBeenCalledTimes(1)
+  })
+
+  it('G5: turning the switch off calls off a draft being made and drops the ones made', async () => {
+    let made: (texts: string[]) => void = () => {}
+    const { draft, summaries } = await drafting(keeping(saved()), () => new Promise<string[]>(resolve => (made = resolve)))
+    const asked = said('Anna', 'Lunch?')
+    summaries.suggest('anna', asked)
+    await flush()
+    const signal = draft.mock.calls[0][1]
+    await summaries.turn(false)
+    expect(signal.aborted).toBe(true)
+    made(['Too late'])
+    await flush()
+    await summaries.turn(true)
+    expect(summaries.replies('anna', asked.id)).toEqual([])
+  })
+
+  it('S1: a chat taken off the glasses loses its drafts', async () => {
+    const { summaries } = await drafting()
+    const asked = said('Anna', 'Lunch?')
+    summaries.suggest('anna', asked)
+    await flush()
+    summaries.allow(new Set(['sam']))
+    summaries.allow(EVERY)
+    expect(summaries.replies('anna', asked.id)).toEqual([])
+  })
+
+  it('says nothing and offers nothing when the drafter fails: the fixed answers are still there', async () => {
+    const { summaries } = await drafting(keeping(saved()), async () => {
+      throw new Error('The voice relay answered 502')
+    })
+    const asked = said('Anna', 'Lunch?')
+    summaries.suggest('anna', asked)
+    await flush()
+    expect(summaries.replies('anna', asked.id)).toEqual([])
   })
 })

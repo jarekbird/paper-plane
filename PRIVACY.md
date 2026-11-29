@@ -34,11 +34,18 @@ an action or a written-out message. With them go the names of the chats on your 
 
 Off until you turn it on. While it is on, the new messages of the chats on your glasses go to Paper Plane's relay,
 and an AI model at OpenRouter keeps a summary of each chat, of up to 1,000 characters. The summaries then go with
-the chats' names when you hold to talk, so that you can ask for a chat by what it is about. No model writes or sends
-a message from what it read.
+the chats' names when you hold to talk, so that you can ask for a chat by what it is about. When you open a chat
+whose newest message is from someone else, that one message goes too, without the name of who wrote it, and a
+model drafts up to three short replies to it, which wait among the short answers for you to pick. The drafts are
+kept nowhere. No model sends a message: a reply goes only when you tap it.
 
 - You turn it on and off on the phone page, under "Chat summaries". It is there so that you can ask for a chat by
   what it is about: "open the chat about the trip".
+- What is drafted: only the text of the newest message of the chat you opened, cut to 400 characters, and only
+  when someone else wrote it. The drafter is `mistralai/mistral-nemo`, reached through the relay, which keeps
+  nothing. A draft is shown only if it fits one row of the glasses, is never given to the navigator, and is gone
+  when the app closes or drafts are made for another message. A message that Telegram is set to delete by itself
+  is never drafted for.
 - What is summarised: the newest message of each chat on your glasses as it arrives, and the messages of a chat
   when you open it, with the names of who wrote them. The summariser is `mistralai/mistral-nemo`; the model that
   picks the chat is the navigator. Both are reached through the relay, which keeps nothing.
