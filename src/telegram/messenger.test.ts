@@ -2,7 +2,7 @@ import { Lifetime } from 'earshot'
 import { tl } from '@mtcute/core'
 import { describe, expect, it, vi } from 'vitest'
 import { messengerContract } from '../messenger.contract.ts'
-import { TroubleError } from '../messenger.ts'
+import { MOST_CHATS, TroubleError } from '../messenger.ts'
 import type { DialogLike, MessageLike, PeerLike } from './map.ts'
 import { GRACE_MS, messengerOver, type ClientLike, type LinkState } from './messenger.ts'
 import { ANSWER_MS, answerWithin } from './trouble.ts'
@@ -259,6 +259,19 @@ describe('the Telegram adapter', () => {
     const chats = await messengerOver(fake.client, fake.asking).chats()
     const archived = chats.filter(chat => ['-1009001', '77'].includes(chat.id))
     expect(archived.map(chat => [chat.id, chat.folders.map(folder => folder.title)])).toEqual([['-1009001', ['Groups']]])
+  })
+
+  it('asks Telegram for the first hundred chats of its list and no more, which is the number the phone page names', async () => {
+    const fake = fakeClient()
+    const asked: unknown[] = []
+    const dialogs = fake.client.iterDialogs
+    fake.client.iterDialogs = params => {
+      asked.push(params)
+      return dialogs(params)
+    }
+    await messengerOver(fake.client, fake.asking).chats()
+    expect(asked).toEqual([{ limit: MOST_CHATS, archived: 'keep' }])
+    expect(MOST_CHATS).toBe(100)
   })
 
   it('leaves a service notice such as "Cy joined" out of a chat’s history', async () => {

@@ -32,6 +32,8 @@ export interface Sponsored {
   link: string
 }
 
+export const MOST_CHATS = 100
+
 export interface Messenger {
   chats(): Promise<Chat[]>
   folders(): Promise<Folder[]>

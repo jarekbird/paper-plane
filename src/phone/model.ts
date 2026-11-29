@@ -40,3 +40,8 @@ export function setPicked(inbox: Inbox, id: string, picked: boolean): Promise<vo
   const others = inbox.picks().filter(pick => pick !== id)
   return inbox.pick(picked ? [...others, id] : others)
 }
+
+export function strandedNote(inbox: Inbox): string | null {
+  if (inbox.shown().length || inbox.empty !== 'unpicked') return null
+  return 'None of the chats you picked is in Telegram any more, so your glasses show no chat. Tick the ones you want.'
+}

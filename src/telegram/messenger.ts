@@ -1,4 +1,4 @@
-import { TroubleError, type Chat, type Messenger } from '../messenger.ts'
+import { MOST_CHATS, TroubleError, type Chat, type Messenger } from '../messenger.ts'
 import { sentBefore, signedOut, troubleOf, type Within } from './trouble.ts'
 import {
   foldersChanged,
@@ -57,7 +57,6 @@ export interface Asking {
   now?: () => number
 }
 
-const DIALOGS = 100
 const CHANGES = new Set(['new_message', 'edit_message', 'delete_message', 'history_read'])
 export const GRACE_MS = 3_000
 
@@ -124,7 +123,7 @@ export function messengerOver<Id, D extends DialogLike = DialogLike>(
         const folders = await client.folders()
         signal.throwIfAborted()
         const chats: Chat[] = []
-        for await (const dialog of client.iterDialogs({ limit: DIALOGS, archived: 'keep' })) {
+        for await (const dialog of client.iterDialogs({ limit: MOST_CHATS, archived: 'keep' })) {
           signal.throwIfAborted()
           const chat = toChat(dialog, folders)
           if (!dialog.isArchived || chat.folders.length) chats.push(chat)
