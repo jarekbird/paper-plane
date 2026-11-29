@@ -231,7 +231,7 @@ describe('a channel', () => {
     await say()
     expect(asked).toHaveLength(1)
     const offered = JSON.stringify(asked).toLowerCase()
-    for (const kept of ['sponsor', 'example.org', 'telegram shows', 'heads up', 'glasses news']) expect(offered).not.toContain(kept)
+    for (const kept of ['sponsor', 'example.org', 'telegram shows', 'heads up']) expect(offered).not.toContain(kept)
   })
 
   it('likes its top post, with the sponsored message never taken for a post', async () => {

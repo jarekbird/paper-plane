@@ -7,7 +7,8 @@ word alike.
 ## To Telegram
 
 Your sign-in, the chats you open and what you send go straight from this phone to Telegram. No server of ours is in
-between, and none ever sees them, unless you turn on Chat summaries.
+between. Of all that, our relay is passed only the names of your chats when you hold to talk, and nothing of what
+is in them unless you turn on Chat summaries.
 
 You sign in with your own number, the code Telegram sends you, and your password if the account has one. They are
 typed on the phone and go to Telegram only.
@@ -15,24 +16,26 @@ typed on the phone and go to Telegram only.
 ## When you hold to talk
 
 The sound of that hold goes to Paper Plane's relay. AI models at OpenRouter turn it into words, and the words into
-an action or a written-out message. Nothing else goes with it: no message, no chat name and no person's name from
-Telegram, unless you turn on Chat summaries.
+an action or a written-out message. With them go the names of the chats on your glasses, so that saying "Sam" or
+"go to the launch chat" opens it. No message goes with them, unless you turn on Chat summaries.
 
 - The relay is a small Cloudflare Worker (`worker/` in this repository). It adds the key that pays for the models
   and passes the request on to [OpenRouter](https://openrouter.ai), which runs them: speech-to-text
   (`openai/whisper-large-v3-turbo`), the navigator that picks an action (`typesafe/jev-1.14`) and the writer behind
   "tell her yes and ask where" (`mistralai/mistral-nemo`). What those providers keep is in their own terms.
-- With the words, the navigator is sent the names of the app's own actions ("Go back", "Send") and of the screen
-  ("One chat"). A chat you name is matched on the phone and is not part of that list.
-- No model reads your chats unless you turn on Chat summaries, below. Without it, AI works on what you say, never on
-  what Telegram holds.
+- With the words, the navigator is sent the names of the app's own actions ("Go back", "Send"), of the screen
+  ("One chat") and of the chats on your glasses, so that one question opens the chat you mean. A chat with a person
+  bears that person's name. A chat named after "open" or "message" is matched on the phone, and no model is asked.
+- What does not go: a message, the name of anyone who wrote in a chat, how many messages are unread, and anything
+  of a chat that is not on your glasses.
+- No model reads your messages unless you turn on Chat summaries, below.
 
 ## Chat summaries
 
 Off until you turn it on. While it is on, the new messages of the chats on your glasses go to Paper Plane's relay,
-and an AI model at OpenRouter keeps a summary of each chat, of up to 1,000 characters. When you ask for a chat that
-the phone cannot find by its name, the names of those chats and their summaries go with your words, so that the
-model can pick the one you mean. No model writes or sends a message from what it read.
+and an AI model at OpenRouter keeps a summary of each chat, of up to 1,000 characters. The summaries then go with
+the chats' names when you hold to talk, so that you can ask for a chat by what it is about. No model writes or sends
+a message from what it read.
 
 - You turn it on and off on the phone page, under "Chat summaries". It is there so that you can ask for a chat by
   what it is about: "open the chat about the trip".

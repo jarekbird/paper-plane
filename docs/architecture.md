@@ -45,13 +45,14 @@ flowchart TB
   telegram -- "session, chats, messages (S1)" --> tg
   google -- "calendar" --> gapi
   google -- "sign-in, picked up once (S7)" --> worker
-  voice -- "the sound of a hold and the words heard in it, nothing read from Telegram (S1, G5)" --> worker
-  voice -. "only with Chat summaries on: new messages of the chats on the glasses, and their names and summaries with a request (G5)" .-> worker
+  voice -- "the sound of a hold, the words heard in it and the names of the chats on the glasses (S1, G5)" --> worker
+  voice -. "only with Chat summaries on: new messages of the chats on the glasses, and their summaries with the names (G5)" .-> worker
   worker --> openrouter
   worker -- "sign-in" --> gapi
 ```
 
-Two things leave the phone for the Worker, and nothing else (S1). The OpenRouter key and Google's client secret
+Three things leave the phone for the Worker when the user speaks, and nothing else (S1): the sound, the words and
+the names of the chats on the glasses. The OpenRouter key and Google's client secret
 live only on the Worker (S3), which stores nothing but a Google sign-in on its way to the phone (S7).
 
 Chat summaries are the one exception, and the user's to turn on (G5): off by default, and built as t3-g2's Thread
@@ -77,11 +78,18 @@ though the other copy says they are deleted, and they cannot be turned on while 
 choice to turn them on waits for it, and counts only if it is still the user's last choice when the deletion is
 done.
 
-The summaries serve one thing: when the user says "open" or "message" and the phone finds no chat by name, the
-glasses ask the navigator's model one more question, with the words, each shown chat's name and its summary, and
-open the chat it is sure of, or else show the list to choose from. A new hold, any move to another screen, or
-summaries being turned off calls a waiting question off. The measured voice flow is otherwise untouched: with
-summaries off, and whenever a chat is said by name, no model hears of a chat.
+A chat is reached in one question to the navigator, as a thread is in t3-g2 (`src/glasses/app.ts`). With every hold
+the question holds one option per chat on the glasses, "Open chat" and the chat's name, without its unread count
+and without its id, and, only with summaries on, the chat's summary as that option's context; the navigator's
+answer opens the chat. Two things are kept from before: a chat named after "open" or "message" is matched on the
+phone and no model is asked, and "message", whose words after the name become the message, never offers chats to
+the model. Two things guard the one question. In a chat, where a hold is a reply unless it is a command, words that
+only mention another chat open it only when the navigator is very sure (`NAMED_SURE`), or when they are nothing but
+its name: measured, a reply that mentions a chat scores up to 0.77 for going there and a request 0.97 or more. And
+when summaries are on and the one question leaves the navigator unsure, the same turn asks once more, with the
+words and only the summarised chats, and opens the chat it is then sure of (`chatByWhat`): in the one question a
+summary counts for less than in a question of its own. Without a navigator (scripted speech) no chat is offered by
+name.
 
 Trouble is part of the interfaces, not of a screen: a call of `Messenger` fails with `TroubleError` when Telegram
 cannot be reached (the service gives up on a call after fifteen seconds, and asks nothing once the connection has

@@ -46,7 +46,7 @@ beforeEach(() => void vi.useFakeTimers())
 afterEach(() => void vi.useRealTimers())
 
 describe('what leaves the phone when the user holds and speaks', () => {
-  it('S1, G5: is the sound and the words heard; no chat, person or message of the account, on the list or in a chat', async () => {
+  it('S1, G5: is the sound, the words heard and the names of the chats on the glasses; no message, no one who wrote in a chat and no chat that is not shown, on the list or in a chat', async () => {
     const { fake, sent, say } = await world('what is new')
     await say()
     await settle(3_500)
@@ -63,12 +63,13 @@ describe('what leaves the phone when the user holds and speaks', () => {
     const questions = sent.filter(call => call.path === '/api/alpha/decisions')
     for (const { body } of questions) {
       expect(body).toContain('what is new')
-      for (const kept of ['anna', 'launch', 'crew', 'glasses news', 'sam', '12:30', 'usual place', 'lunch', 'demo'])
+      for (const named of ['open chat: anna', 'open chat: launch crew', 'open chat: glasses news']) expect(body).toContain(named)
+      for (const kept of ['sam', '12:30', 'usual place', 'lunch', 'demo', 'ben', 'cy', 'build week'])
         expect(body).not.toMatch(new RegExp(`\\b${kept}\\b`))
     }
   })
 
-  it('S1: asks no model at all when the words name a chat: the name is matched on the phone', async () => {
+  it('asks no model at all when a command names a chat: the name is matched on the phone', async () => {
     const { fake, sent, say } = await world('open launch crew')
     await say()
     expect(sent.map(call => call.path)).toEqual(['/api/v1/audio/transcriptions'])

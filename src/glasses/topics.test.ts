@@ -19,10 +19,6 @@ interface Options {
   answer?: (question: Question) => Record<string, number> | Promise<Record<string, number>>
 }
 
-const sureOf = (title: string) => (question: Question) => ({
-  [question.options.find(option => option.say.endsWith(`: ${title}`))?.id ?? '']: 0.9,
-})
-
 async function world(said: string[], { on = true, picks = [], answer = () => ({}) }: Options = {}) {
   const life = new Lifetime()
   const fake = fakeBridge()
@@ -66,153 +62,178 @@ async function world(said: string[], { on = true, picks = [], answer = () => ({}
 beforeEach(() => void vi.useFakeTimers())
 afterEach(() => void vi.useRealTimers())
 
-describe('asking for a chat by what it is about', () => {
-  it('G5, S1: asks no model about the chats while chat summaries are off, and shows the list to choose from', async () => {
-    const { say, asked, fake, summarize } = await world(['open the chat about the kayak'], { on: false })
-    await say()
-    await settle(2_500)
-    expect(asked).toEqual([])
-    expect(summarize).not.toHaveBeenCalled()
-    expect(fake.lines()[0]).toBe('Which chat?')
-  })
+const named = (question: Question, title: string) => question.options.find(option => option.say === `Open chat: ${title}`)?.id ?? ''
+const sureOf =
+  (title: string, chance = 0.95) =>
+  (question: Question) => ({ [named(question, title)]: chance })
+const unsure = (question: Question) => ({ [named(question, 'Anna')]: 0.3, [named(question, 'Sam')]: 0.3 })
 
-  it('opens the chat the model is sure of, when the phone found no chat by name', async () => {
-    const { say, router, fake } = await world(['open the chat about the kayak'], { answer: sureOf('Sam') })
+describe('going straight to a chat, in one question to the navigator', () => {
+  it('opens the chat the navigator picks, whatever words asked for it', async () => {
+    const { say, router, asked } = await world(['the one with my brother'], { on: false, answer: sureOf('Sam') })
     await say()
     expect(router.current.id).toBe('chat:sam')
     expect(router.depth).toBe(2)
-    expect(fake.lines()[0]).toBe('Sam')
-  })
-
-  it('S1: gives the model the words, the name of each chat on the glasses and its summary, and nothing else', async () => {
-    const { say, asked, topics, inbox } = await world(['open the chat about the kayak'], { picks: ['anna', 'sam'] })
-    topics.see('anna', [(await inbox.chat('anna'))!.last!])
-    await settle()
-    await say()
     expect(asked).toHaveLength(1)
-    expect(asked[0].words).toBe('open the chat about the kayak')
-    expect(asked[0].options.map(option => option.say)).toEqual(['None of these', 'Open chat: Anna', 'Open chat: Sam'])
-    expect(asked[0].options[1].context).toBe(`About: ${topics.about('anna')}`)
-    expect(topics.about('anna')).not.toBe('')
-    expect(asked[0].options[2].context).toBeUndefined()
-    expect(Object.keys(asked[0]).sort()).toEqual(['options', 'screen', 'words'])
   })
 
-  it('asks no model when nothing but the command was said: "open the chat" shows the list at once', async () => {
-    for (const words of ['open the chat', 'open a chat please', 'message someone', 'Open.']) {
-      const { say, asked, fake } = await world([words], { answer: sureOf('Sam') })
+  it('opens a chat whose name is said on the list of chats at once, matched on the phone, and asks no model', async () => {
+    for (const words of ['Sam', 'what did Sam say', 'anything from the launch crew']) {
+      const { say, router, asked } = await world([words], { on: false, answer: sureOf('Anna') })
       await say()
-      await settle(2_500)
-      expect([words, asked.length, fake.lines()[0]]).toEqual([words, 0, 'Which chat?'])
+      expect([words, router.current.id, asked.length]).toEqual([words, words.includes('Sam') ? 'chat:sam' : 'chat:launch', 0])
     }
   })
 
-  it('shows the list to choose from when the model is not sure', async () => {
-    const { say, router, fake } = await world(['open the chat about the kayak'], {
-      answer: question => ({ [question.options[1].id]: 0.4, [question.options[2].id]: 0.3 }),
-    })
+  it('S1: gives the navigator the name of each chat on the glasses with every hold, plainly, and with summaries off nothing more of them', async () => {
+    const { say, asked, fake } = await world(['what is new'], { on: false, picks: ['anna', 'launch'] })
+    expect(fake.lines()).toEqual(['Paper Plane', '> Anna (2)', '@ Launch crew (1)'])
     await say()
-    await settle(2_500)
-    expect(router.current.id).toBe('pick-chat')
-    expect(fake.lines()[0]).toBe('Which chat?')
+    const chats = asked[0].options.filter(option => option.say.startsWith('Open chat: '))
+    expect(chats.map(option => option.say)).toEqual(['Open chat: Anna', 'Open chat: Launch crew'])
+    expect(chats.every(option => option.context === undefined)).toBe(true)
+    expect(asked[0].options.every(option => !('target' in option))).toBe(true)
+    expect(JSON.stringify(asked[0])).not.toMatch(/Sam|Glasses news|12:30|Ben|Cy|demo time|\(2\)|@/)
   })
 
-  it('shows the list to choose from when the model cannot be asked', async () => {
-    const { say, fake } = await world(['open the chat about the kayak'], {
-      answer: () => Promise.reject(new Error('The voice relay answered 502')),
-    })
+  it('G5: with summaries on, gives each chat’s summary with its name, and none again once they are turned off', async () => {
+    const { say, asked, topics, inbox } = await world(['what is new', 'what is new'], { picks: ['anna', 'sam'] })
+    topics.see('anna', [inbox.chat('anna')!.last!])
+    await settle()
     await say()
-    await settle(2_500)
-    expect(fake.lines()[0]).toBe('Which chat?')
+    const about = (question: Question, title: string) => question.options.find(option => option.say === `Open chat: ${title}`)?.context
+    expect(about(asked[0], 'Anna')).toBe(`About: ${topics.about('anna')}`)
+    expect(topics.about('anna')).not.toBe('')
+    expect(about(asked[0], 'Sam')).toBeUndefined()
+    await topics.turn(false)
+    await settle(3_500)
+    await say()
+    expect(asked).toHaveLength(3)
+    expect(about(asked[2], 'Anna')).toBeUndefined()
   })
 
-  it('still matches a chat said by name on the phone, and asks no model', async () => {
+  it('opens the chat from inside another one, with only the list behind it', async () => {
+    const { say, router, fake } = await world(['go to Sam'], { on: false, answer: sureOf('Sam') })
+    fake.tap()
+    await settle()
+    expect(router.current.id).toBe('chat:anna')
+    await say()
+    expect(router.current.id).toBe('chat:sam')
+    expect(router.depth).toBe(2)
+  })
+
+  it('still matches a chat named after a command on the phone, and asks no model', async () => {
     const { say, router, asked } = await world(['open Sam'], { answer: sureOf('Anna') })
     await say()
     expect(router.current.id).toBe('chat:sam')
     expect(asked).toEqual([])
   })
+})
 
-  it('finds the chat for "message" too, and opens it for the user to say the message', async () => {
-    const { say, router } = await world(['message the one about the kayak'], { answer: sureOf('Sam') })
+describe('a chat asked for by what it is about, when the one question leaves the navigator unsure', () => {
+  const summarised = async (said: string[], answers: Options['answer'][], options: Options = {}) => {
+    let at = 0
+    const made = await world(said, { ...options, answer: question => (answers[at++] ?? (() => ({})))(question) })
+    made.topics.see('anna', [made.inbox.chat('anna')!.last!])
+    made.topics.see('sam', [made.inbox.chat('sam')!.last!])
+    await settle()
+    return made
+  }
+
+  it('asks once more, with the words and only the chats that have a summary, and opens the chat the navigator is then sure of', async () => {
+    const { say, router, asked, topics } = await summarised(['the one about the kayak'], [unsure, sureOf('Sam', 0.8)])
     await say()
+    expect(asked).toHaveLength(2)
+    expect(asked[1].words).toBe('the one about the kayak')
+    expect(asked[1].options.map(option => option.say)).toEqual(['None of these', 'Open chat: Anna', 'Open chat: Sam'])
+    expect(asked[1].options[1].context).toBe(`About: ${topics.about('anna')}`)
+    expect(Object.keys(asked[1]).sort()).toEqual(['options', 'screen', 'words'])
     expect(router.current.id).toBe('chat:sam')
   })
 
-  it('A5: goes nowhere when the user has moved on before the model answered', async () => {
-    let release: (chances: Record<string, number>) => void = () => {}
-    const { say, router, fake } = await world(['open the chat about the kayak'], {
-      answer: question => new Promise(resolve => (release = () => resolve(sureOf('Sam')(question)))),
-    })
+  it('asks only once when the navigator was sure the first time', async () => {
+    const { say, asked, router } = await summarised(['the lake people'], [sureOf('Sam')])
     await say()
-    await settle(3_000)
-    fake.tap()
+    expect(asked).toHaveLength(1)
+    expect(router.current.id).toBe('chat:sam')
+  })
+
+  it('G5: asks only once while summaries are off', async () => {
+    const { say, asked } = await world(['the one about the kayak'], { on: false, answer: unsure })
+    await say()
+    expect(asked).toHaveLength(1)
+  })
+
+  it('opens no chat when the navigator is not sure the second time either', async () => {
+    const { say, router } = await summarised(['the one about the kayak'], [unsure, unsure])
+    await say()
+    await settle(2_500)
+    expect(router.current.id).not.toMatch(/^chat:/)
+  })
+
+  it('keeps the first answer when the second question cannot be asked', async () => {
+    const { say, router, asked } = await summarised(
+      ['the one about the kayak'],
+      [unsure, () => Promise.reject(new Error('The voice relay answered 502'))],
+    )
+    await say()
+    await settle(2_500)
+    expect(asked).toHaveLength(2)
+    expect(router.current.id).not.toMatch(/^chat:/)
+  })
+
+  it('G5: opens no chat on a second answer that comes after summaries were turned off', async () => {
+    let release: () => void = () => {}
+    const { say, router, topics } = await summarised(
+      ['the one about the kayak'],
+      [unsure, question => new Promise(resolve => (release = () => resolve(sureOf('Sam', 0.9)(question))))],
+    )
+    const saying = say()
     await settle()
-    const opened = router.current.id
-    expect(opened).toMatch(/^chat:/)
-    release({})
+    await topics.turn(false)
+    release()
+    await saying
+    await settle(2_500)
+    expect(router.current.id).not.toMatch(/^chat:/)
+  })
+
+  it('does so from inside a chat when "open" was said, and keeps the words as the reply when no chat is about them', async () => {
+    const found = await summarised(['open the chat about the kayak'], [unsure, sureOf('Sam', 0.8)])
+    found.fake.tap()
     await settle()
-    expect(router.current.id).toBe(opened)
+    await found.say()
+    expect(found.router.current.id).toBe('chat:sam')
+    const none = await summarised(['open the window please'], [() => ({}), () => ({})])
+    none.fake.tap()
+    await settle()
+    await none.say()
+    expect(none.fake.lines().slice(0, 2)).toEqual(['To Anna', 'open the window please'])
   })
 })
 
-describe('a lookup that is still waiting for the model', () => {
-  const waiting = () => {
-    let release: () => void = () => {}
-    const answer = (question: Question) =>
-      new Promise<Record<string, number>>(resolve => (release = () => resolve(sureOf('Sam')(question))))
-    return { answer, release: () => release() }
+describe('in a chat, words that name another chat', () => {
+  const inAnna = async (said: string, chance: number) => {
+    const made = await world([said], { on: false, answer: sureOf('Sam', chance) })
+    made.fake.tap()
+    await settle()
+    await made.say()
+    return made
   }
 
-  it('A5: is called off by a new hold, so its answer cannot open a chat while the user is speaking again', async () => {
-    const held = waiting()
-    const { say, router, fake } = await world(['open the chat about the kayak', 'never mind'], { answer: held.answer })
-    await say()
-    fake.hold()
-    await settle(50)
-    held.release()
-    await settle()
-    expect(router.current.id).toBe('chats')
-    fake.release()
-    await settle()
+  it('stay the reply when the navigator is only fairly sure they ask to go there: a reply may mention a chat', async () => {
+    const { fake, router } = await inAnna('can you ask Sam', 0.77)
+    expect(fake.lines().slice(0, 2)).toEqual(['To Anna', 'can you ask Sam'])
     expect(router.current.id).not.toBe('chat:sam')
   })
 
-  it('A5: is called off when the user goes somewhere else, also when they are back on the list before the answer', async () => {
-    const held = waiting()
-    const { say, router, fake } = await world(['open the chat about the kayak'], { answer: held.answer })
-    await say()
-    await settle(3_000)
-    fake.tap()
-    await settle()
-    expect(router.current.id).toBe('chat:anna')
-    fake.double()
-    await settle()
-    expect(router.current.id).toBe('chats')
-    held.release()
-    await settle()
-    expect(router.current.id).toBe('chats')
+  it('open that chat when the navigator is very sure', async () => {
+    const { router } = await inAnna('switch to Sam', 0.97)
+    expect(router.current.id).toBe('chat:sam')
   })
 
-  it('G5: is called off the moment chat summaries are turned off, though their deletion on the phone is still going on', async () => {
-    const held = waiting()
-    const { say, router, topics, kept } = await world(['open the chat about the kayak'], { answer: held.answer })
-    await say()
-    kept.save = () => new Promise<void>(() => {})
-    void topics.turn(false)
-    held.release()
-    await settle(3_000)
-    expect(router.current.id).toBe('chats')
-  })
-
-  it('G5: is called off when chat summaries are turned off meanwhile', async () => {
-    const held = waiting()
-    const { say, router, topics } = await world(['open the chat about the kayak'], { answer: held.answer })
-    await say()
-    await topics.turn(false)
-    held.release()
-    await settle()
-    expect(router.current.id).toBe('chats')
+  it('open that chat at the usual bar when they are nothing but its name', async () => {
+    const { router } = await inAnna('Sam', 0.7)
+    expect(router.current.id).toBe('chat:sam')
   })
 })
 

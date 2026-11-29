@@ -190,7 +190,7 @@ describe('in a chat, what is said is the reply unless the navigator is sure of a
     await open()
     await say()
     const passOf = (question: Question) => question.options.find(option => option.role === 'pass')?.say
-    expect(passOf(asked[0])).toMatch(/name of a chat/)
+    expect(passOf(asked[0])).toBe('Not a navigation command')
     expect(passOf(asked[1])).toMatch(/^A message to send to the person in the chat on screen/)
   })
 })
