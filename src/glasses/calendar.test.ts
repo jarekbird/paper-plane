@@ -163,6 +163,42 @@ describe('a reply to a message that names a time', () => {
     expect(menu()).toContain('Send and add')
   })
 
+  it('takes the time the reply names over the message’s, shows it before the tap, and adds that one', async () => {
+    const { fake, tap, say, meetings } = await world({ said: ['Make it four instead'] })
+    await tap()
+    await say()
+    expect(fake.lines()).toEqual(['To Anna', 'Make it four instead', 'Calendar: Today 4 to 5 PM, Anna', 'Tap to send. Menu: Send and add'])
+    fake.pick('Send and add')
+    await settle()
+    expect(meetings()).toEqual([
+      ['Design review', 11, 0],
+      ['Anna', 16, 0],
+    ])
+  })
+
+  it('keeps the reply’s time when more follows it: "make it four and I will bring slides"', async () => {
+    const { fake, tap, say } = await world({ said: ['Make it four and I will bring slides'] })
+    await tap()
+    await say()
+    expect(fake.lines()[2]).toBe('Calendar: Today 4 to 5 PM, Anna')
+  })
+
+  it('keeps the message’s time when the reply only counts things: "rooms four to six are ours"', async () => {
+    const { fake, tap, say } = await world({ said: ['Rooms four to six are ours'] })
+    await tap()
+    await say()
+    expect(fake.lines()[2]).toBe('Calendar: Today 12:30 to 1:30 PM, Anna')
+  })
+
+  it('takes the time of the reply said again in place of the first, not of the first', async () => {
+    const { fake, tap, say } = await world({ said: ['See you there', 'Actually make it 3pm'] })
+    await tap()
+    await say()
+    expect(fake.lines()[2]).toBe('Calendar: Today 12:30 to 1:30 PM, Anna')
+    await say()
+    expect(fake.lines().slice(1, 3)).toEqual(['Actually make it 3pm', 'Calendar: Today 3 to 4 PM, Anna'])
+  })
+
   it('S5: a tap sends the reply only: nothing lands in the calendar by habit', async () => {
     const { fake, tap, say, sent, meetings } = await world({ said: ['See you there'] })
     await tap()

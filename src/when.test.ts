@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { spanWords, whenIn, whenWords } from './when.ts'
+import { meetingIn, spanWords, whenIn, whenWords } from './when.ts'
 
 const THURSDAY_9 = new Date(2026, 10, 26, 9, 0).getTime()
 const at = (text: string, now = THURSDAY_9) => {
@@ -23,6 +23,10 @@ describe('a time named in a message', () => {
     ['Flight on Dec 3 at 6:45 am', 'Thu 3 Dec 6:45 AM'],
     ['3rd of December, 2 pm', 'Thu 3 Dec 2 PM'],
     ['12.30 works', 'Today 12:30 PM'],
+    ['Call me at four', 'Today 4 PM'],
+    ['Dinner at seven tonight', 'Today 7 PM'],
+    ['Let us say eleven am', 'Today 11 AM'],
+    ['Three o’clock on Friday?', 'Tomorrow 3 PM'],
   ])('reads "%s" as %s', (text, words) => {
     expect(at(text)).toBe(words)
   })
@@ -37,6 +41,9 @@ describe('a time named in a message', () => {
     ['Version 2.75 is out'],
     ['At 25 we were young'],
     ['31 Feb at 9'],
+    ['Four of us are coming'],
+    ['I have one question'],
+    ['The demo moved to four'],
   ])('finds no time to offer in "%s"', text => {
     expect(at(text)).toBeNull()
   })
@@ -80,5 +87,60 @@ describe('a meeting’s two times, in words', () => {
 
   it('names another day once', () => {
     expect(span([16, 0], [17, 0], 27)).toBe('Tomorrow 4 to 5 PM')
+  })
+})
+
+describe('the meeting a reply adds, when the message named a time', () => {
+  const LUNCH = { text: 'I can do 12:30 at the usual place.', at: THURSDAY_9 }
+  const REVIEW = { text: 'Review is at 2 on Wednesday.', at: THURSDAY_9 }
+  const meeting = (reply: string, heard = LUNCH) => {
+    const found = meetingIn(reply, heard, THURSDAY_9)
+    return found ? whenWords(found.start, THURSDAY_9) : null
+  }
+
+  it.each([
+    ['See you there', 'Today 12:30 PM'],
+    ['The demo has moved to four', 'Today 4 PM'],
+    ['Make it 3pm instead', 'Today 3 PM'],
+    ['Make it four', 'Today 4 PM'],
+    ['Make it four and I will bring slides', 'Today 4 PM'],
+    ['At 3 or so works', 'Today 3 PM'],
+    ['Can we do it at four?', 'Today 4 PM'],
+    ['Four o’clock works better', 'Today 4 PM'],
+    ['Push it to 1:30', 'Today 1:30 PM'],
+    ['Can we do Friday at 2 instead', 'Tomorrow 2 PM'],
+    ['Monday at four then', 'Mon 4 PM'],
+    ['Tomorrow at noon?', 'Tomorrow 12 PM'],
+  ])(
+    'to the lunch at 12:30 today, "%s" adds %s: the reply’s own time wins, on the message’s day unless the reply names one',
+    (reply, words) => {
+      expect(meeting(reply)).toBe(words)
+    },
+  )
+
+  it('keeps the day the message named when the reply names only a new hour', () => {
+    expect(meeting('The demo has moved to four', REVIEW)).toBe('Wed 4 PM')
+    expect(meeting('Sounds good', REVIEW)).toBe('Wed 2 PM')
+  })
+
+  it.each([
+    ['I will be there in 2 to 3 minutes'],
+    ['Two of us are coming'],
+    ['I have one question'],
+    ['Room 4 to 6 is ours'],
+    ['Make it two people'],
+    ['Rooms four to six are ours'],
+    ['Make it two or three of us'],
+    ['At four or five, not sure'],
+  ])('takes the message’s time when "%s" names no time of day', reply => {
+    expect(meeting(reply)).toBe('Today 12:30 PM')
+  })
+
+  it('offers no meeting when the reply’s hour has passed on the message’s day, rather than guess another day', () => {
+    expect(meeting('Make it 8 am')).toBeNull()
+  })
+
+  it('offers no meeting when the message named no time, whatever the reply says: as before', () => {
+    expect(meeting('See you at four', { text: 'Thanks for yesterday.', at: THURSDAY_9 })).toBeNull()
   })
 })

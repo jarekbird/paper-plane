@@ -123,7 +123,8 @@ The calendar is a second service behind `src/messenger.ts`: `Calendar` (the next
 back) and `CalendarAccount` (connect, disconnect). `src/google` asks Google's calendar itself; only the sign-in
 goes by the Worker, which trades Google's code for it, keeps it in `worker/pairs.ts` for five minutes at most, and
 hands it over once for the phone's own secret and the six digits the user typed. `src/agenda.ts` keeps the next
-meeting fresh for the screens; `src/when.ts` reads a time out of a message, on the phone, by rules.
+meeting fresh for the screens; `src/when.ts` reads a time out of a message, on the phone, by rules, and out of the
+user's reply to it, whose time wins (`meetingIn`).
 
 Every screen is an Earshot screen: a view and a list of actions. Earshot's `Router` holds the stack of screens, its
 `Shell` reads the touchpad, runs the action a tap, a swipe, the menu or the voice chose, and its `Glasses` alone

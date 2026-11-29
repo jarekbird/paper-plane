@@ -35,7 +35,7 @@ import type { Phrases } from '../phrases.ts'
 import { quickReplies } from '../replies.ts'
 import type { ChatSummaries } from '../summaries.ts'
 import { troubleWords } from '../trouble.ts'
-import { spanWords, whenIn, whenWords } from '../when.ts'
+import { meetingIn, spanWords, whenWords } from '../when.ts'
 
 export interface Hearing {
   transcribe: VoiceOptions['transcribe']
@@ -269,7 +269,7 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
     let lines = wrapText(words, SCREEN_WIDTH)
     const heard = heardIn.get(id)
     const book = diary()
-    const read = book && heard ? whenIn(heard.text, heard.at) : null
+    const read = book && heard ? meetingIn(asSaid, heard, now()) : null
     const named = read && read.start > now() ? read : null
     const eventLead = named ? `Calendar: ${spanWords(named.start, named.end, now())}, ` : ''
     const eventLine = named ? fitText(oneLine(cleanText(`${eventLead}${titleOf(id)}`)), SCREEN_WIDTH) : undefined
