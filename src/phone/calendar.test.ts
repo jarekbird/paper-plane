@@ -42,6 +42,26 @@ describe('connecting Google Calendar on the phone', () => {
     expect(connect.view().step).toBe('on')
   })
 
+  it('keeps the code step for a code that is not six digits, instead of sending it and losing the sign-in', async () => {
+    let finished = 0
+    const { connect } = world({
+      wrap: account => ({
+        ...account,
+        finish: async (code, signal) => {
+          finished++
+          return account.finish(code, signal)
+        },
+      }),
+    })
+    await connect.start()
+    await connect.begin()
+    await connect.code('12 345')
+    expect(connect.view()).toMatchObject({ step: 'code', link: 'demo://local', problem: 'Type the six digits from the Google page.' })
+    expect(finished).toBe(0)
+    await connect.code(DEMO_PAIR_CODE)
+    expect(connect.view().step).toBe('on')
+  })
+
   it('goes back when the user gives up on the code', async () => {
     const { connect } = world()
     await connect.start()
@@ -80,7 +100,7 @@ describe('connecting Google Calendar on the phone', () => {
     await connect.begin()
     await connect.code(DEMO_PAIR_CODE)
     expect(connect.view()).toMatchObject({ step: 'code', link: 'demo://local' })
-    expect(connect.view().problem).toMatch(/relay/)
+    expect(connect.view().problem).toBe("Could not reach Paper Plane's server. Try again.")
   })
 
   it('A4: listens to nothing once the app has ended', async () => {

@@ -20,7 +20,7 @@ const refuse = (text: string): never => {
 function telegramSide(twoStep: boolean) {
   const sessions = new Set<string>()
   let issued = 0
-  const client = (): AuthClientLike & { loops: number; drops: number } => {
+  const client = (): AuthClientLike & { loops: number; drops: number; sentBy: string } => {
     let session: string | null = null
     let codeFor: string | null = null
     let passwordDue = false
@@ -30,6 +30,7 @@ function telegramSide(twoStep: boolean) {
       return ME
     }
     const self = {
+      sentBy: 'app',
       loops: 0,
       drops: 0,
       drop: async () => {
@@ -39,7 +40,7 @@ function telegramSide(twoStep: boolean) {
       sendCode: async ({ phone }: { phone: string }) => {
         if (phone !== PHONE) refuse('PHONE_NUMBER_INVALID')
         codeFor = phone
-        return { phoneCodeHash: 'hash-1' }
+        return { phoneCodeHash: 'hash-1', type: self.sentBy }
       },
       signIn: async ({ phone, phoneCodeHash, phoneCode }: { phone: string; phoneCodeHash: string; phoneCode: string }) => {
         if (codeFor !== phone || phoneCodeHash !== 'hash-1') refuse('PHONE_CODE_EXPIRED')
@@ -96,6 +97,41 @@ for (const twoStep of [false, true]) {
 }
 
 describe('the Telegram account', () => {
+  it('says where Telegram sent the code (measured on the G2: the page named no place, and no code was found)', async () => {
+    const places: [string, string][] = [
+      ['app', 'app'],
+      ['sms', 'sms'],
+      ['sms_phrase', 'sms'],
+      ['call', 'call'],
+      ['flash_call', 'other'],
+      ['missed_call', 'other'],
+      ['email', 'email'],
+      ['firebase', 'other'],
+    ]
+    for (const [type, code] of places) {
+      const made = world(false)
+      made.first.sentBy = type
+      expect([type, await made.account.askCode(PHONE, live())]).toEqual([type, { code }])
+    }
+  })
+
+  it("names Telegram's refusal, instead of saying it could not be reached", async () => {
+    const made = world(false)
+    made.first.sendCode = async () => refuse('API_ID_INVALID')
+    const error = await made.account.askCode(PHONE, live()).catch((thrown: unknown) => thrown)
+    expect(error).toBeInstanceOf(SignInError)
+    expect([(error as SignInError).problem, (error as SignInError).detail]).toEqual(['refused', 'API_ID_INVALID'])
+  })
+
+  it('says how long Telegram asks to wait', async () => {
+    const made = world(false)
+    made.first.sendCode = async () => {
+      throw Object.assign(new tl.RpcError(420, 'FLOOD_WAIT_%d'), { seconds: 7200 })
+    }
+    const error = await made.account.askCode(PHONE, live()).catch((thrown: unknown) => thrown)
+    expect([(error as SignInError).problem, (error as SignInError).detail]).toEqual(['wait', '7200'])
+  })
+
   it('keeps the sign-in on the phone, and starts listening for messages once in', async () => {
     const made = world(false)
     await made.account.askCode(PHONE, live())
@@ -428,7 +464,7 @@ describe('the Telegram account', () => {
       await vi.advanceTimersByTimeAsync(15_000)
       expect(await asking).toMatchObject({ problem: 'other' })
       made.first.sendCode = sendCode
-      expect(await made.account.askCode(PHONE, live())).toBe('code')
+      expect(await made.account.askCode(PHONE, live())).toEqual({ code: 'app' })
       expect(await made.account.giveCode(CODE, live())).toEqual({ id: '4242', name: NAME })
     } finally {
       vi.useRealTimers()

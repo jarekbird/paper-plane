@@ -10,7 +10,11 @@
       "name": "network",
       "desc": "Connects to Telegram, straight from your phone, to read the chats you pick and send what you confirm. A hold to talk sends its sound to Paper Plane's relay to be turned into words. If you connect Google Calendar, your next meeting is read from Google and a meeting you confirm is added.",
       "whitelist": [
-        "wss://*.web.telegram.org",
+        "wss://pluto.web.telegram.org",
+        "wss://venus.web.telegram.org",
+        "wss://aurora.web.telegram.org",
+        "wss://vesta.web.telegram.org",
+        "wss://flora.web.telegram.org",
         "https://paper-plane-relay.jarekbird.workers.dev",
         "https://www.googleapis.com",
         "https://oauth2.googleapis.com"
