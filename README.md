@@ -27,6 +27,7 @@ is synthesized speech, heard by the app's real speech-to-text and navigator. It 
 | A chat, straight away                | Hold and say its name, or "go to Sam", "what did Anna say": one question to the navigator opens it, from any screen |
 | Anything else by voice               | Hold and say it: "message Sam the demo moved", "mark all read", "like that", "go back" |
 | A chat by what it is about           | Off until you turn on Chat summaries on the phone. Then "the one about the trip" finds it: an AI model keeps a short summary of each chat on your glasses |
+| What is new, in a few lines          | With Chat summaries on: "Catch up" on the list, from the menu or by voice, shows each chat's summary |
 | Your next meeting                    | The top line of the list, once you connect Google Calendar on the phone: "Next: 11 AM Design review" |
 | An answer and a calendar entry       | Someone writes "I can do 12:30". Say your reply; the screen also shows "Calendar: Today 12:30 to 1:30 PM, Anna". Tap sends the reply; "Send and add" (menu or voice) sends it and adds the meeting; one undo takes back both. If your reply names another time ("make it four"), that is the time added |
 | What is wrong, when something is     | "Cannot reach Telegram", "Telegram says wait 2 minutes", "Signed out of Telegram": said on the glasses, and a reply you wrote stays until it can go |
