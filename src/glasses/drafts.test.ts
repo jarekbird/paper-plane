@@ -14,7 +14,12 @@ const settle = (ms = 500) => vi.advanceTimersByTimeAsync(ms)
 const tone = (ms: number) => new Uint8Array(new Int16Array((ms / 1000) * SAMPLE_RATE).map((_, at) => 8_000 * Math.sin(at / 5)).buffer)
 const DRAFTS = ['See you at 12:30', 'Works for me', 'OK']
 
-async function world({ on = true, drafts = DRAFTS, said = [] as string[] } = {}) {
+async function world({
+  on = true,
+  drafts = DRAFTS,
+  said = [] as string[],
+  slow = undefined as (() => Promise<string[]>) | undefined,
+} = {}) {
   const life = new Lifetime()
   const fake = fakeBridge()
   const store = createStore([memoryPlace()])
@@ -22,7 +27,7 @@ async function world({ on = true, drafts = DRAFTS, said = [] as string[] } = {})
   const inbox = new Inbox(life, messenger, store)
   await inbox.start()
   await inbox.pick(['anna', 'launch'])
-  const draft = vi.fn(async (_message: string, _signal: AbortSignal) => drafts)
+  const draft = vi.fn(async (_message: string, _signal: AbortSignal) => (slow ? slow() : drafts))
   const topics = new ChatSummaries(life, storeOver([memoryPlace()]).summaries, demoSummarizer(), 'sample', Date.now, { draft })
   await topics.start()
   await topics.turn(on)
@@ -57,7 +62,7 @@ beforeEach(() => void vi.useFakeTimers({ now: new Date('2026-11-29T10:00:00Z') }
 afterEach(() => void vi.useRealTimers())
 
 describe('replies drafted by a model, under the Chat summaries switch', () => {
-  it('G5, S5: with the switch on, the short answers start with the replies drafted for the newest message, and a tap sends exactly the one shown', async () => {
+  it('G5, S5: with the switch on, the short answers offer the replies drafted for the newest message after the fixed ones, and a tap sends exactly the one shown', async () => {
     const { fake, draft, messenger } = await world()
     fake.tap()
     await settle()
@@ -65,11 +70,25 @@ describe('replies drafted by a model, under the Chat summaries switch', () => {
     expect(draft.mock.calls[0][0]).toBe('I can do 12:30 at the usual place.')
     fake.tap()
     await settle()
-    expect(fake.lines()).toEqual(['To Anna', '> See you at 12:30', 'Works for me', 'OK', 'Thanks', 'On my way'])
+    expect(fake.lines()).toEqual(['To Anna', '> OK', 'Thanks', 'On my way', 'See you at 12:30', 'Works for me'])
+    fake.down()
+    fake.down()
+    fake.down()
+    await settle()
+    expect(fake.lines()[4]).toBe('> See you at 12:30')
     fake.tap()
     await settle()
     expect((await messenger.history('anna', 5)).at(-1)).toMatchObject({ text: 'See you at 12:30', mine: true })
     expect(fake.lines().at(-1)).toBe('Sent. Tap to undo')
+  })
+
+  it('S6: the cursor starts on a fixed answer, never on words a model made from someone else’s message', async () => {
+    const { fake } = await world()
+    fake.tap()
+    await settle()
+    fake.tap()
+    await settle()
+    expect(fake.lines()[1]).toBe('> OK')
   })
 
   it('G5: with the switch off, no message is given to the drafter, and the short answers are the fixed ones', async () => {
@@ -100,7 +119,34 @@ describe('replies drafted by a model, under the Chat summaries switch', () => {
     await settle()
     fake.tap()
     await settle()
-    expect(fake.lines()).toEqual(['To Anna', '> Works for me', 'OK', 'Thanks', 'On my way'])
+    expect(fake.lines()).toEqual(['To Anna', '> OK', 'Thanks', 'On my way', 'Works for me'])
+  })
+
+  it('shows drafts that arrive while the short answers are open, below the answers already there, so nothing moves under the cursor', async () => {
+    let made: (texts: string[]) => void = () => {}
+    const { fake } = await world({ slow: () => new Promise<string[]>(resolve => (made = resolve)) })
+    fake.tap()
+    await settle()
+    fake.tap()
+    await settle()
+    expect(fake.lines()).toEqual(['To Anna', '> OK', 'Thanks', 'On my way'])
+    made(['Works for me'])
+    await settle()
+    expect(fake.lines()).toEqual(['To Anna', '> OK', 'Thanks', 'On my way', 'Works for me'])
+  })
+
+  it('offers no draft once the user has answered: the drafts were for a message that is no longer the newest', async () => {
+    const { fake } = await world()
+    fake.tap()
+    await settle()
+    fake.tap()
+    await settle()
+    fake.tap()
+    await settle(6_000)
+    expect(fake.lines()[1]).toBe('You: OK')
+    fake.tap()
+    await settle()
+    expect(fake.lines()).toEqual(['To Anna', '> OK', 'Thanks', 'On my way'])
   })
 
   it('drafts nothing for a chat whose newest message is the user’s own: there is nothing to answer', async () => {

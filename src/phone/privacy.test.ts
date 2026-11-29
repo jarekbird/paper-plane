@@ -36,7 +36,7 @@ describe('what the phone page says leaves the phone', () => {
       /Kept on this phone: .*While Chat summaries is on, a summary of each chat on your glasses is kept here too\. Turning it off deletes them all/,
     )
     expect(SUMMARIES_OFFER).toMatch(/an AI model reads the new messages of the chats on your glasses/)
-    expect(SUMMARIES_OFFER).toMatch(/the short answers of a chat start with replies drafted for its newest message/)
+    expect(SUMMARIES_OFFER).toMatch(/the short answers of a chat also offer replies drafted for its newest message/)
     expect(SUMMARIES_OFFER).toMatch(/Off until you turn it on\.$/)
   })
 

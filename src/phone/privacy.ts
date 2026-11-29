@@ -10,7 +10,7 @@ export interface Build {
 }
 
 export const SUMMARIES_OFFER =
-  'Let an AI model help with the chats on your glasses. For that, an AI model reads the new messages of the chats on your glasses and keeps a short summary of each on this phone. Then you can ask for a chat by what it is about ("open the chat about the trip"), and the short answers of a chat start with replies drafted for its newest message. Off until you turn it on.'
+  'Let an AI model help with the chats on your glasses. For that, an AI model reads the new messages of the chats on your glasses and keeps a short summary of each on this phone. Then you can ask for a chat by what it is about ("open the chat about the trip"), and the short answers of a chat also offer replies drafted for its newest message. Off until you turn it on.'
 
 const SUMMARIES_KEPT =
   'While Chat summaries is on, a summary of each chat on your glasses is kept here too. Turning it off deletes them all, and signing out deletes that account’s.'
