@@ -82,9 +82,14 @@ const NAMED_SURE = 0.9
 const BY_WHAT = 'Choosing one chat by what it is about'
 const HOME = 'chats'
 const PICKER = 'pick-chat'
-// Earshot heads a list's question with the row the cursor is on, in the row's own words, and its "Which one?" keeps the words of the moment it was made.
-const SELECTED = 'Selected: '
-const CHAT_ROWS: ReadonlySet<string> = new Set([HOME, PICKER, 'earshot.which'])
+const LIST_OF_CHATS = 'The list of chats'
+const CHATS_TO_CHOOSE = 'A list of chats to choose one from'
+// Earshot heads a list's question with the row the cursor is on, in the row's own words, and its "Which one?" (earshot.which) keeps the words of the moment it was made.
+const CHAT_ROWS = new Map<string, string | null>([
+  [HOME, LIST_OF_CHATS],
+  [PICKER, CHATS_TO_CHOOSE],
+  ['earshot.which', null],
+])
 // Earshot's own words for it, "Open chat (show the list)", took "back to the list" for themselves on 2026-11-28 (docs/proof/voice/one-call.md).
 const SOME_CHAT = 'Open a chat, not saying which'
 const NONE_OF_THESE = { id: 'none', say: 'None of these', role: 'none' as const }
@@ -812,7 +817,7 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
     const picker: Screen = {
       id: PICKER,
       actions: () => [one],
-      context: () => 'A list of chats to choose one from',
+      context: () => CHATS_TO_CHOOSE,
       view: () => list({ title: WORDS.whichChat, action: one, empty: WORDS.noChats }),
     }
     choices.set(picker, offered)
@@ -892,7 +897,7 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
   const router: Router = new Router({
     home: {
       id: HOME,
-      context: () => 'The list of chats',
+      context: () => LIST_OF_CHATS,
       view: () =>
         list({
           title: inbox.problem && inbox.shown().length ? inbox.problem : (nextMeeting() ?? parts.title ?? WORDS.title),
@@ -930,19 +935,18 @@ export function startGlasses(life: Lifetime, shown: Display, parts: GlassesParts
 
   const forModel = (question: Question): Question => {
     const { screen, ...asked } = question
-    const said = (
-      CHAT_ROWS.has(router.current.id) ? screen?.split('\n').filter(line => !line.startsWith(SELECTED)) : screen?.split('\n')
-    )?.join('\n')
+    const said = CHAT_ROWS.has(router.current.id) ? CHAT_ROWS.get(router.current.id) : screen
     return {
       ...asked,
       ...(said ? { screen: said } : {}),
-      options: question.options.map(({ target, ...option }) => {
-        const chat = option.action === open.id && target !== undefined ? inbox.chat(target) : undefined
-        if (option.action === open.id && target === undefined && namesGo) return { ...option, say: SOME_CHAT }
+      options: question.options.flatMap(({ target, ...option }) => {
+        if (option.action !== open.id) return [option]
+        if (target === undefined) return [namesGo ? { ...option, say: SOME_CHAT } : option]
+        const chat = inbox.shown().find(shown => shown.id === target)
         const about = chat ? parts.topics?.about(chat.id) : undefined
         return chat
-          ? { id: option.id, say: `${open.say}: ${chat.title}`, action: open.id, ...(about ? { context: `About: ${about}` } : {}) }
-          : option
+          ? [{ id: option.id, say: `${open.say}: ${chat.title}`, action: open.id, ...(about ? { context: `About: ${about}` } : {}) }]
+          : []
       }),
     }
   }

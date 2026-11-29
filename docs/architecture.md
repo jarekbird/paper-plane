@@ -82,16 +82,17 @@ A chat is reached in one question to the navigator, as a thread is in t3-g2 (`sr
 the question holds one option per chat on the glasses, "Open chat" and the chat's name, without its unread count
 and without its id, and, only with summaries on, the chat's summary as that option's context; the navigator's
 answer opens the chat. Everything a question says of a chat is written then, from the chats that are on the glasses
-at that moment: the line Earshot adds for the row the cursor is on, which is in the row's own words and on its
-"Which one?" in the words of an earlier moment, is left out where the rows are chats. Two things are kept from
-before: a chat named after "open" or "message" is matched on the phone and no model is asked, and "message", whose
-words after the name become the message, never offers chats to the model. Two things guard the one question. In a
-chat, where a hold is a reply unless it is a command, words that only mention another chat open it only when the
-navigator is very sure (`NAMED_SURE`), or when they are nothing but its name: measured, a reply that mentions a
-chat scores up to 0.77 for going there and a request 0.97 or more. And when summaries are on and the one question
-leaves the navigator unsure, the same turn asks once more, with the words and only the summarised chats, and opens
-the chat it is then sure of (`chatByWhat`): in the one question a summary counts for less than in a question of its
-own. Without a navigator (scripted speech) no chat is offered by name.
+at that moment, and an option that opens a chat is written so or left out. Of a screen whose rows are chats (the
+list, the list to choose from, Earshot's "Which one?") the question says only that screen's own fixed words:
+Earshot would add the row the cursor is on, in the row's own words, which on "Which one?" are those of an earlier
+moment. Two things are kept from before: a chat named after "open" or "message" is matched on the phone and no
+model is asked, and "message", whose words after the name become the message, never offers chats to the model. Two
+things guard the one question. In a chat, where a hold is a reply unless it is a command, words that only mention
+another chat open it only when the navigator is very sure (`NAMED_SURE`), or when they are nothing but its name:
+measured, a reply that mentions a chat scores up to 0.77 for going there and a request 0.97 or more. And when
+summaries are on and the one question leaves the navigator unsure, the same turn asks once more, with the words and
+only the summarised chats, and opens the chat it is then sure of (`chatByWhat`): in the one question a summary
+counts for less than in a question of its own. Without a navigator (scripted speech) no chat is offered by name.
 
 Trouble is part of the interfaces, not of a screen: a call of `Messenger` fails with `TroubleError` when Telegram
 cannot be reached (the service gives up on a call after fifteen seconds, and asks nothing once the connection has

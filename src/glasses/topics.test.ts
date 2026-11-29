@@ -16,14 +16,19 @@ const tone = (ms: number) => new Uint8Array(new Int16Array((ms / 1000) * SAMPLE_
 interface Options {
   on?: boolean
   picks?: string[]
+  titles?: Record<string, string>
   answer?: (question: Question) => Record<string, number> | Promise<Record<string, number>>
 }
 
-async function world(said: string[], { on = true, picks = [], answer = () => ({}) }: Options = {}) {
+async function world(said: string[], { on = true, picks = [], titles = {}, answer = () => ({}) }: Options = {}) {
   const life = new Lifetime()
   const fake = fakeBridge()
   const store = createStore([memoryPlace()])
-  const messenger = demoMessenger(() => 1_700_000_000_000)
+  const sample = demoMessenger(() => 1_700_000_000_000)
+  const messenger = {
+    ...sample,
+    chats: async () => (await sample.chats()).map(chat => ({ ...chat, title: titles[chat.id] ?? chat.title })),
+  }
   const inbox = new Inbox(life, messenger, store)
   await inbox.start()
   await inbox.pick(picks)
@@ -154,6 +159,26 @@ describe('going straight to a chat, in one question to the navigator', () => {
     expect(asked).toHaveLength(2)
     expect(JSON.stringify(asked[1])).not.toMatch(/Anna/)
     expect(JSON.stringify(asked[1])).toMatch(/Open chat: Launch crew/)
+  })
+
+  it('S1: says of the screen only its own fixed words where the rows are chats, whatever a chat is called: a name of two lines leaves no second line behind', async () => {
+    const twoLines = 'Team\nPrivate'
+    const { say, asked, inbox } = await world(['the one with my brother', 'the first'], {
+      on: false,
+      picks: ['anna', 'launch'],
+      titles: { anna: twoLines },
+      answer: question => ({ [named(question, twoLines)]: 0.4, [named(question, 'Launch crew')]: 0.4 }),
+    })
+    await say()
+    expect(asked[0].screen).toBe('The list of chats')
+    expect(asked[0].options.filter(option => option.say.includes('Private')).map(option => option.say)).toEqual([`Open chat: ${twoLines}`])
+    expect(JSON.stringify(asked[0])).not.toMatch(/\(2\)/)
+    await inbox.pick(['launch'])
+    await settle()
+    await say()
+    expect(asked).toHaveLength(2)
+    expect(asked[1].screen).toBeUndefined()
+    expect(JSON.stringify(asked[1])).not.toMatch(/Team|Private|\(2\)/)
   })
 
   it('keeps a message that is asked for politely: "please message Sam ..." on the list is a message to Sam, not only his chat', async () => {
