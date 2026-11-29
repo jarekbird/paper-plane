@@ -218,6 +218,7 @@ export class ChatSummaries {
       }
       this.#nextAt.set(chat, this.#now() + FOLD_GAP_MS)
       await life.guard(this.#save())
+      this.#tell()
     } catch (error) {
       if (!(error instanceof LifetimeEnded) && this.#on && this.#allowed.has(chat)) {
         this.#nextAt.set(chat, this.#now() + FOLD_RETRY_MS)
