@@ -68,9 +68,10 @@ with his own Telegram account: signing in, reading, a reply by voice, and openin
 Even's simulator on his account (26 November): staying signed in, undo, keeping a draft, a like, saving, and saying
 so when Telegram could not be reached. With a test Google account in the simulator: connecting, the next meeting, a
 meeting added with a reply and taken back with it, and the key renewed an hour later. Measured on the real models
-with the sample chats: going straight to a chat (41 of 44 holds as meant) and Chat summaries (9 of 11 requests by
-topic). Not yet tried on the glasses: Google Calendar, Chat summaries and quick replies. Google's sign-in is in
-testing mode: only listed test accounts can connect.
+with the sample chats, with the requests typed, not spoken: voice commands, dictated replies and requests for a
+chat (41 of 44 holds as meant), and Chat summaries (9 of 11 requests by topic). Not yet tried on the glasses:
+Google Calendar, Chat summaries and quick replies. Google's sign-in is in testing mode: only listed test accounts
+can connect.
 
 ## Video: up to 3 minutes
 

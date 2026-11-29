@@ -51,10 +51,9 @@ As filed, 29 November. The beta on the Even Hub is 0.3.7.
 
 - **On real glasses (28 and 29 November), on the author's Even G2 and phone, with his own Telegram account:**
   signing in on the phone page with his number and the code Telegram sent; reading a chat; a reply by voice (hold,
-  speak, check the words, tap to send); and opening a chat by saying its name, from the list and from inside
-  another chat. Not yet tried on the glasses: Google Calendar, Chat summaries and quick replies.
-- **Measured on the real models, on the sample chats:** going straight to a chat in one question to the navigator,
-  41 of 44 holds as meant ([docs/proof/voice/one-call.md](docs/proof/voice/one-call.md)); Chat summaries, 9 of 11
+  speak, check the words, tap to send); and opening a chat by saying its name. Not yet tried on the glasses: Google Calendar, Chat summaries and quick replies.
+- **Measured on the real models, on the sample chats:** voice commands, dictated replies and requests for a chat, 41 of
+  44 holds as meant ([docs/proof/voice/one-call.md](docs/proof/voice/one-call.md)); Chat summaries, 9 of 11
   requests by topic as meant ([docs/proof/chat-summaries/live.md](docs/proof/chat-summaries/live.md)). The words
   were typed, not spoken.
 - **Works in the simulator:** every screen and the voice flow above, against a built-in sample account. The voice
